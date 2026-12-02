@@ -3,6 +3,7 @@ import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun } fro
 import { Suspense, lazy, useState } from 'react'
 import CategoryIcon from '../components/CategoryIcon'
 import CategorySheet from '../components/CategorySheet'
+import FaceIdSettings from '../components/FaceIdSettings'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
@@ -116,6 +117,7 @@ export default function Settings() {
       <motion.section className="card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
         <h3>Account</h3>
         <div className="settings-list">
+          <FaceIdSettings />
           <div className="settings-row static">
             <span className="grow">
               <small className="muted">Signed in as</small>

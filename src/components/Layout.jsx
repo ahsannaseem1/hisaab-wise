@@ -4,6 +4,7 @@ import { NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { RefreshPill } from './BrandLoader'
+import PasskeyOffer from './PasskeyOffer'
 import { useEntrySheet } from './EntrySheet'
 import { useData } from '../context/DataContext'
 import usePullToRefresh from './usePullToRefresh'
@@ -102,6 +103,7 @@ export default function Layout() {
         </span>
       </div>
       <AnimatePresence>{refreshing && <RefreshPill />}</AnimatePresence>
+      <PasskeyOffer />
 
       <main className="main">
         <AnimatePresence mode="wait">

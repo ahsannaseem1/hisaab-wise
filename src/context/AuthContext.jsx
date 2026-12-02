@@ -19,11 +19,12 @@ export function AuthProvider({ children }) {
   }, [])
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password })
+  const signInWithPasskey = () => supabase.auth.signInWithPasskey()
   // Only sign out this device – your phone stays signed in when you sign out on the laptop.
   const signOut = () => supabase.auth.signOut({ scope: 'local' })
 
   return (
-    <AuthCtx.Provider value={{ session, user: session?.user ?? null, ready, signIn, signOut }}>
+    <AuthCtx.Provider value={{ session, user: session?.user ?? null, ready, signIn, signInWithPasskey, signOut }}>
       {children}
     </AuthCtx.Provider>
   )

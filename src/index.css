@@ -2127,3 +2127,65 @@ img {
     padding-block: 3px;
   }
 }
+
+/* ───────────────────────── Face ID ───────────────────────── */
+.faceid-btn {
+  width: 100%;
+  justify-content: center;
+}
+.or-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+.or-divider::before,
+.or-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+.faceid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 4px;
+}
+.faceid-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.faceid-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--surface-2);
+}
+.faceid-list li .grow {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.faceid-add {
+  align-self: flex-start;
+  margin: 2px 4px 4px;
+}
+.faceid-note {
+  margin: 0 4px 4px;
+}
+.faceid-loading {
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  color: var(--muted);
+}

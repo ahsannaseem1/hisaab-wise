@@ -1,21 +1,55 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react'
-import { useState } from 'react'
+import { Eye, EyeOff, Loader2, Lock, ScanFace, User } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { ThemeToggle } from '../components/Layout'
 import InstallHint from '../components/InstallHint'
 import Logo, { LogoMark } from '../components/Logo'
 import { useAuth } from '../context/AuthContext'
 import { usernameToEmail } from '../lib/auth'
+import { biometricAvailable, biometricLabel, passkeyErrorMessage } from '../lib/biometric'
 import { friendlyError } from '../lib/errors'
+import { readPref, writePref } from '../lib/storage'
 
 export default function Login() {
-  const { signIn } = useAuth()
+  const { signIn, signInWithPasskey } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [shake, setShake] = useState(0)
+  const [bio, setBio] = useState(false) // device can do Face ID / Touch ID
+  const [bioBusy, setBioBusy] = useState(false)
+  const label = biometricLabel()
+  const setUpHere = readPref('pl:hasPasskey', false) // Face ID already set up on this device
+
+  useEffect(() => {
+    biometricAvailable().then(setBio)
+  }, [])
+
+  const faceId = async () => {
+    setError('')
+    setBioBusy(true)
+    let error
+    try {
+      ;({ error } = await signInWithPasskey())
+    } catch (e) {
+      error = e
+    }
+    setBioBusy(false)
+    if (!error) return writePref('pl:hasPasskey', true)
+    const msg = passkeyErrorMessage(error, label)
+    if (msg) {
+      setError(msg)
+      setShake((n) => n + 1)
+    }
+  }
+
+  const faceIdButton = (primary) => (
+    <motion.button type="button" whileTap={{ scale: 0.97 }} className={`btn ${primary ? 'btn-primary btn-lg' : 'btn-ghost'} faceid-btn`} onClick={faceId} disabled={bioBusy || busy}>
+      {bioBusy ? <Loader2 className="spin" size={20} /> : <ScanFace size={20} />} Sign in with {label}
+    </motion.button>
+  )
 
   const submit = async (e) => {
     e.preventDefault()
@@ -31,6 +65,13 @@ export default function Login() {
     if (error) {
       setError(/invalid/i.test(error.message) ? 'Wrong username or password.' : friendlyError(error))
       setShake((n) => n + 1)
+    } else {
+      // Once signed in, offer to switch on Face ID for next time (asked once per sign-in).
+      try {
+        sessionStorage.setItem('pl:offerPasskey', '1')
+      } catch {
+        /* ignore */
+      }
     }
   }
 
@@ -59,6 +100,15 @@ export default function Login() {
           <Logo mark={false} urdu />
         </h1>
         <p className="muted">Welcome back. Sign in to continue.</p>
+
+        {bio && setUpHere && (
+          <>
+            {faceIdButton(true)}
+            <div className="or-divider">
+              <span>or use your password</span>
+            </div>
+          </>
+        )}
 
         <label className="login-field">
           <User size={18} />
@@ -91,9 +141,10 @@ export default function Login() {
           )}
         </AnimatePresence>
 
-        <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="btn btn-primary btn-lg" disabled={busy}>
+        <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className={`btn ${bio && setUpHere ? 'btn-ghost' : 'btn-primary'} btn-lg`} disabled={busy || bioBusy}>
           {busy ? <Loader2 className="spin" size={20} /> : 'Sign in'}
         </motion.button>
+        {bio && !setUpHere && faceIdButton(false)}
         <p className="muted tiny">Private app · accounts are created by the owner only</p>
       </motion.form>
       <InstallHint />

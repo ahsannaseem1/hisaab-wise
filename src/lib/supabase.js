@@ -6,5 +6,11 @@ const key = import.meta.env.VITE_SUPABASE_ANON_KEY
 export const isConfigured = Boolean(url && key)
 
 export const supabase = isConfigured
-  ? createClient(url, key, { auth: { persistSession: true, autoRefreshToken: true } })
+  ? createClient(url, key, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        experimental: { passkey: true }, // Face ID / Touch ID sign-in (Supabase passkeys, beta)
+      },
+    })
   : null
