@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { haptic } from '../lib/haptics'
 
 const THRESHOLD = 72 // px of pull needed to trigger a refresh
 const MAX = 110
@@ -30,7 +31,10 @@ export default function usePullToRefresh(onRefresh) {
       const pulled = current.current
       current.current = 0
       setOffset(0)
-      if (pulled >= THRESHOLD * 0.75) cb.current?.()
+      if (pulled >= THRESHOLD * 0.75) {
+        haptic()
+        cb.current?.()
+      }
     }
     window.addEventListener('touchstart', onStart, { passive: true })
     window.addEventListener('touchmove', onMove, { passive: true })

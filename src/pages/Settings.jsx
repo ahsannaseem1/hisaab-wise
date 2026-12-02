@@ -3,6 +3,7 @@ import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun } fro
 import { Suspense, lazy, useState } from 'react'
 import CategoryIcon from '../components/CategoryIcon'
 import CategorySheet from '../components/CategorySheet'
+import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
@@ -118,6 +119,7 @@ export default function Settings() {
         <h3>Account</h3>
         <div className="settings-list">
           <FaceIdSettings />
+          <ChangePassword />
           <div className="settings-row static">
             <span className="grow">
               <small className="muted">Signed in as</small>

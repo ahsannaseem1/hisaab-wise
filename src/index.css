@@ -2189,3 +2189,43 @@ img {
   padding: 6px;
   color: var(--muted);
 }
+
+/* Hidden native switch used only to trigger the iPhone haptic (see lib/haptics.js) */
+.haptic-switch {
+  position: fixed;
+  left: -100px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Change password */
+.pw-rules {
+  list-style: none;
+  margin: -6px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.pw-rules li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.pw-rules li svg {
+  opacity: 0.35;
+}
+.pw-rules li.ok {
+  color: var(--pos);
+}
+.pw-rules li.ok svg {
+  opacity: 1;
+}
+.pw-show {
+  align-self: flex-start;
+}
