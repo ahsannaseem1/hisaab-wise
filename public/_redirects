@@ -1,0 +1,3 @@
+# Single-page app: send every route to index.html so refreshing /insights etc. works.
+# Lives in public/ so it ends up inside dist/ – Netlify drag-and-drop ignores netlify.toml.
+/*    /index.html   200

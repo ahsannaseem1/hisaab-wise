@@ -1,0 +1,9 @@
+# Used only when Netlify builds from Git or the CLI.
+# Redirects and security headers live in public/_redirects and public/_headers,
+# which are copied into dist/ – so they also work with drag-and-drop deploys.
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[build.environment]
+  NODE_VERSION = "22"

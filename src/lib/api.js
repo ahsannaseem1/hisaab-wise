@@ -1,0 +1,82 @@
+import { raise } from './errors'
+import { supabase } from './supabase'
+
+const PAGE = 1000
+
+/** Supabase caps a select at 1000 rows – page through everything. */
+async function fetchAll(table, orderCol) {
+  const rows = []
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from(table)
+      .select('*')
+      .order(orderCol, { ascending: false })
+      .order('created_at', { ascending: false })
+      .range(from, from + PAGE - 1)
+    if (error) raise(error)
+    rows.push(...data)
+    if (data.length < PAGE) break
+  }
+  return rows
+}
+
+const num = (rows) => rows.map((r) => ('amount' in r ? { ...r, amount: Number(r.amount) } : r))
+const normCat = (c) => ({ ...c, budget: c.budget === null ? null : Number(c.budget) })
+
+export async function loadAll() {
+  const [categories, expenses, incomes, loans] = await Promise.all([
+    fetchAll('categories', 'sort_order'),
+    fetchAll('expenses', 'spent_on'),
+    fetchAll('incomes', 'received_on'),
+    fetchAll('loans', 'due_on'),
+  ])
+  return {
+    categories: categories.map(normCat).sort((a, b) => a.sort_order - b.sort_order),
+    expenses: num(expenses),
+    incomes: num(incomes),
+    loans: num(loans),
+  }
+}
+
+export async function insertRow(table, row) {
+  const { data, error } = await supabase.from(table).insert(row).select().single()
+  if (error) raise(error)
+  return table === 'categories' ? normCat(data) : num([data])[0]
+}
+
+export async function updateRow(table, id, patch) {
+  const { data, error } = await supabase.from(table).update(patch).eq('id', id).select().single()
+  if (error) raise(error)
+  return table === 'categories' ? normCat(data) : num([data])[0]
+}
+
+export async function deleteRow(table, id) {
+  const { error } = await supabase.from(table).delete().eq('id', id)
+  if (error) raise(error)
+}
+
+export async function insertMany(table, rows, onProgress) {
+  const chunk = 500
+  for (let i = 0; i < rows.length; i += chunk) {
+    const { error } = await supabase.from(table).insert(rows.slice(i, i + chunk))
+    if (error) raise(error)
+    onProgress?.(Math.min(i + chunk, rows.length))
+  }
+}
+
+export async function deleteIds(table, ids) {
+  const chunk = 100 // keeps the request URL short
+  for (let i = 0; i < ids.length; i += chunk) {
+    const { error } = await supabase.from(table).delete().in('id', ids.slice(i, i + chunk))
+    if (error) raise(error)
+  }
+}
+
+export async function upsertCategories(rows) {
+  const { data, error } = await supabase
+    .from('categories')
+    .upsert(rows, { onConflict: 'user_id,name', ignoreDuplicates: true })
+    .select()
+  if (error) raise(error)
+  return data.map(normCat)
+}

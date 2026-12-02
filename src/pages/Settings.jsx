@@ -1,0 +1,142 @@
+import { motion } from 'framer-motion'
+import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun } from 'lucide-react'
+import { Suspense, lazy, useState } from 'react'
+import CategoryIcon from '../components/CategoryIcon'
+import CategorySheet from '../components/CategorySheet'
+import { useAuth } from '../context/AuthContext'
+import { useData } from '../context/DataContext'
+import { useTheme } from '../context/ThemeContext'
+import { displayName } from '../lib/auth'
+import { money } from '../lib/format'
+
+// The Excel reader is large – only download it when Import is opened.
+const ImportSheet = lazy(() => import('../components/ImportSheet'))
+
+function Switch({ checked, onChange, label }) {
+  return (
+    <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)}>
+      <motion.span layout className="switch-knob" transition={{ type: 'spring', stiffness: 600, damping: 32 }} />
+    </button>
+  )
+}
+
+export default function Settings() {
+  const { categories, deductLoans, setDeductLoans, reload, currency: savedCurrency, setCurrency: saveCurrency } = useData()
+  const { theme, toggle } = useTheme()
+  const { user, signOut } = useAuth()
+  const [catSheet, setCatSheet] = useState({ open: false, category: null })
+  const [importOpen, setImportOpen] = useState(false)
+  const [currency, setCurrency] = useState(savedCurrency)
+
+  return (
+    <div className="page settings">
+      <h1 className="page-title">Settings</h1>
+
+      <motion.section className="card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }}>
+        <div className="section-head">
+          <h3>Categories & budgets</h3>
+          <button className="btn btn-ghost small" onClick={() => setCatSheet({ open: true, category: null })}>
+            <Plus size={16} /> Add
+          </button>
+        </div>
+        <ul className="settings-list">
+          {categories.map((c) => (
+            <li key={c.id}>
+              <button className="settings-row" onClick={() => setCatSheet({ open: true, category: c })}>
+                <CategoryIcon icon={c.icon} color={c.color} size={36} />
+                <span className="grow">
+                  <strong>{c.name}</strong>
+                  <small className="muted">{c.budget ? `Budget ${money(c.budget)} / month` : 'No budget'}</small>
+                </span>
+                <ChevronRight size={18} className="muted" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      </motion.section>
+
+      <motion.section className="card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.06 }}>
+        <h3>Preferences</h3>
+        <div className="settings-list">
+          <div className="settings-row static">
+            {theme === 'dark' ? <Moon size={20} /> : <Sun size={20} />}
+            <span className="grow">
+              <strong>Dark mode</strong>
+            </span>
+            <Switch checked={theme === 'dark'} onChange={toggle} label="Dark mode" />
+          </div>
+          <div className="settings-row static">
+            <span className="grow">
+              <strong>Deduct paid loans from balance</strong>
+              <small className="muted">Closing balance = income − expenses − paid loans</small>
+            </span>
+            <Switch checked={deductLoans} onChange={setDeductLoans} label="Deduct paid loans" />
+          </div>
+          <div className="settings-row static">
+            <span className="grow">
+              <strong>Currency symbol</strong>
+            </span>
+            <input
+              className="input currency-input"
+              value={currency}
+              maxLength={5}
+              onChange={(e) => setCurrency(e.target.value)}
+              onBlur={() => {
+                const v = currency.trim() || 'Rs'
+                setCurrency(v)
+                saveCurrency(v)
+              }}
+              aria-label="Currency symbol"
+            />
+          </div>
+        </div>
+      </motion.section>
+
+      <motion.section className="card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.12 }}>
+        <h3>Data</h3>
+        <div className="settings-list">
+          <button className="settings-row" onClick={() => setImportOpen(true)}>
+            <FileSpreadsheet size={20} />
+            <span className="grow">
+              <strong>Import from Excel</strong>
+              <small className="muted">Bring in your monthly sheets (Nov-25, Dec-25…)</small>
+            </span>
+            <ChevronRight size={18} className="muted" />
+          </button>
+          <button className="settings-row" onClick={reload}>
+            <RefreshCw size={20} />
+            <span className="grow">
+              <strong>Sync now</strong>
+              <small className="muted">Reload the latest data from the cloud</small>
+            </span>
+          </button>
+        </div>
+      </motion.section>
+
+      <motion.section className="card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
+        <h3>Account</h3>
+        <div className="settings-list">
+          <div className="settings-row static">
+            <span className="grow">
+              <small className="muted">Signed in as</small>
+              <strong>{displayName(user?.email)}</strong>
+            </span>
+          </div>
+          <button className="settings-row danger" onClick={signOut}>
+            <LogOut size={20} />
+            <span className="grow">
+              <strong>Sign out</strong>
+            </span>
+          </button>
+        </div>
+      </motion.section>
+
+      <CategorySheet open={catSheet.open} category={catSheet.category} onClose={() => setCatSheet((s) => ({ ...s, open: false }))} />
+      {importOpen && (
+        <Suspense fallback={null}>
+          <ImportSheet open={importOpen} onClose={() => setImportOpen(false)} />
+        </Suspense>
+      )}
+    </div>
+  )
+}
