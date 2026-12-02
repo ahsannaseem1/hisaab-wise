@@ -1812,7 +1812,8 @@ img {
   gap: 12px;
   max-width: 460px;
   margin: 0 auto;
-  padding: 12px 10px 12px 12px;
+  flex-wrap: wrap;
+  padding: 14px 44px 14px 14px;
   border-radius: 20px;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -1826,7 +1827,7 @@ img {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  flex: 1;
+  flex: 1 1 calc(100% - 56px); /* take the whole row beside the icon, so the Share button wraps below */
   min-width: 0;
   font-size: 0.86rem;
 }
@@ -1837,4 +1838,31 @@ img {
 .install-hint svg {
   vertical-align: -3px;
   color: var(--accent);
+}
+.install-hint small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+.install-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+}
+.install-share {
+  margin-left: 56px; /* line up under the text, past the app icon */
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  padding: 9px 14px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: #fff;
+  background: var(--grad);
+  box-shadow: 0 6px 14px -6px var(--accent);
+}
+.install-share svg {
+  color: #fff;
+  vertical-align: 0;
 }
