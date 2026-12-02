@@ -3,6 +3,7 @@ import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { EntrySheetProvider } from './components/EntrySheet'
+import InstallHint from './components/InstallHint'
 import Layout from './components/Layout'
 import { LogoMark } from './components/Logo'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -78,6 +79,7 @@ export default function App() {
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
         <Toasts />
+        <InstallHint />
         {isConfigured ? (
           <AuthProvider>
             <BrowserRouter>

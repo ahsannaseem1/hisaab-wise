@@ -26,6 +26,7 @@ export default defineConfig({
       workbox: {
         navigateFallback: '/index.html',
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        globIgnores: ['splash/**'], // iPhone launch screens: each phone needs only its own one
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
       },
     }),

@@ -1787,3 +1787,54 @@ button.hero-stat:hover {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ───────────────────────── iPhone app feel ───────────────────────── */
+html,
+body {
+  overscroll-behavior-y: none; /* no rubber-band bounce of the whole page */
+}
+body {
+  touch-action: manipulation; /* no double-tap zoom, no 300ms tap delay */
+}
+button,
+a,
+img {
+  -webkit-touch-callout: none; /* no long-press preview popups on buttons/icons */
+}
+.install-hint {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 460px;
+  margin: 0 auto;
+  padding: 12px 10px 12px 12px;
+  border-radius: 20px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.install-hint img {
+  border-radius: 11px;
+  flex-shrink: 0;
+}
+.install-hint div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  min-width: 0;
+  font-size: 0.86rem;
+}
+.install-hint span {
+  color: var(--muted);
+  line-height: 1.5;
+}
+.install-hint svg {
+  vertical-align: -3px;
+  color: var(--accent);
+}
