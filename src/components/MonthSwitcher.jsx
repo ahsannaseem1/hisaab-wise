@@ -1,20 +1,19 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronLeft, ChevronRight, CalendarDays } from 'lucide-react'
-import { useState } from 'react'
 import { useData } from '../context/DataContext'
+import { haptic } from '../lib/haptics'
+import useSwipe from './useSwipe'
 import { monthKey, monthLabel, shiftMonth } from '../lib/format'
 
 export default function MonthSwitcher() {
-  const { month, setMonth } = useData()
-  const [dir, setDir] = useState(1)
-  const go = (d) => {
-    setDir(d)
-    setMonth(shiftMonth(month, d))
-  }
+  const { month, setMonth, monthDir: dir } = useData()
+  const go = (d) => setMonth(shiftMonth(month, d))
+  // Swipe on the header: left = next month, right = previous (with a haptic tick)
+  const swipe = useSwipe({ onLeft: () => (haptic(), go(1)), onRight: () => (haptic(), go(-1)) })
   const isCurrent = month === monthKey()
 
   return (
-    <div className="month-switcher">
+    <div className="month-switcher" {...swipe}>
       <motion.button whileTap={{ scale: 0.85 }} className="icon-btn" onClick={() => go(-1)} aria-label="Previous month">
         <ChevronLeft size={20} />
       </motion.button>
@@ -49,10 +48,7 @@ export default function MonthSwitcher() {
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
             className="chip chip-ghost"
-            onClick={() => {
-              setDir(monthKey() > month ? 1 : -1)
-              setMonth(monthKey())
-            }}
+            onClick={() => setMonth(monthKey())}
           >
             <CalendarDays size={14} /> Today
           </motion.button>

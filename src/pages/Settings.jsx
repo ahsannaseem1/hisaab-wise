@@ -10,6 +10,8 @@ import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import { displayName } from '../lib/auth'
 import { money } from '../lib/format'
+import { checkCurrency } from '../lib/validate'
+import { toast } from 'sonner'
 
 // The Excel reader is large – only download it when Import is opened.
 const ImportSheet = lazy(() => import('../components/ImportSheet'))
@@ -84,6 +86,11 @@ export default function Settings() {
               maxLength={5}
               onChange={(e) => setCurrency(e.target.value)}
               onBlur={() => {
+                const bad = checkCurrency(currency)
+                if (bad) {
+                  toast.error(bad)
+                  return setCurrency(savedCurrency)
+                }
                 const v = currency.trim() || 'Rs'
                 setCurrency(v)
                 saveCurrency(v)

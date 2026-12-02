@@ -4,7 +4,10 @@ import { useMemo, useState } from 'react'
 import AnimatedNumber from '../components/AnimatedNumber'
 import CategoryIcon from '../components/CategoryIcon'
 import { useEntrySheet } from '../components/EntrySheet'
+import Greeting from '../components/Greeting'
 import MonthSwitcher from '../components/MonthSwitcher'
+import useSwipe from '../components/useSwipe'
+import { haptic } from '../lib/haptics'
 import ProgressBar from '../components/ProgressBar'
 import { OverviewSkeleton } from '../components/Skeletons'
 import { useData } from '../context/DataContext'
@@ -17,7 +20,8 @@ const stagger = { show: { transition: { staggerChildren: 0.05 } } }
 const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 26 } } }
 
 export default function Overview() {
-  const { categories, summary, month, deductLoans, loading, busy } = useData()
+  const { categories, summary, month, monthDir, stepMonth, deductLoans, loading, busy } = useData()
+  const swipe = useSwipe({ onLeft: () => (haptic(), stepMonth(1)), onRight: () => (haptic(), stepMonth(-1)) })
   const { theme } = useTheme()
   const { open } = useEntrySheet()
   const [tab, setTab] = useState('all')
@@ -45,6 +49,7 @@ export default function Overview() {
   if (busy)
     return (
       <div className="page">
+        <Greeting />
         <div className="page-head">
           <MonthSwitcher />
         </div>
@@ -54,11 +59,12 @@ export default function Overview() {
 
   return (
     <div className="page">
+      <Greeting />
       <div className="page-head">
         <MonthSwitcher />
       </div>
 
-      <motion.section className="hero" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ type: 'spring', stiffness: 200, damping: 22 }}>
+      <motion.section key={`hero-${month}`} className="hero" {...swipe} initial={{ opacity: 0, x: monthDir * 48 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
         <div className="hero-glow" aria-hidden />
         <p className="hero-label">Closing balance · {monthLabel(month, 'name')}</p>
         <h1 className="hero-value">

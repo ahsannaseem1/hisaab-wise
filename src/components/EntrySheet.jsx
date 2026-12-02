@@ -4,7 +4,10 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { toast } from 'sonner'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
+import AmountInput from './AmountInput'
+import { cleanAmount } from '../lib/amount'
 import { MAX_AMOUNT } from '../lib/errors'
+import { checkDate, checkTitle } from '../lib/validate'
 import { defaultDateFor, getCurrency, monthLabel, money, parseAmount } from '../lib/format'
 import { iconFor } from '../lib/icons'
 import { seriesColor } from '../lib/palette'
@@ -39,7 +42,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
   const { theme } = useTheme()
   const [type, setType] = useState(initialType)
   const meta = TYPES.find((t) => t.key === type)
-  const [amount, setAmount] = useState(row ? String(row.amount) : '')
+  const [amount, setAmount] = useState(row ? cleanAmount(String(row.amount)) : '')
   const [title, setTitle] = useState(row?.title ?? (initialType === 'incomes' ? 'Salary' : ''))
   const [categoryId, setCategoryId] = useState(row?.category_id ?? preset?.categoryId ?? categories[0]?.id)
   const [status, setStatus] = useState(row?.status ?? 'pending')
@@ -70,8 +73,10 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
     const n = parseAmount(amount)
     if (!(n > 0)) return setError('Enter an amount greater than 0')
     if (n > MAX_AMOUNT) return setError('That amount is too large')
-    if (!date) return setError('Pick a date')
-    if (!title.trim()) return setError('Give it a short name')
+    const titleErr = checkTitle(title)
+    if (titleErr) return setError(titleErr)
+    const dateErr = checkDate(date)
+    if (dateErr) return setError(dateErr)
     if (type === 'expenses' && !categoryId) return setError('Pick a category')
     setError('')
     setBusy(true)
@@ -135,19 +140,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
         </div>
       )}
 
-      <label className="amount-field">
-        <span className="amount-cur">{getCurrency()}</span>
-        <input
-          autoFocus
-          inputMode="decimal"
-          placeholder="0"
-          maxLength={18}
-          style={{ width: `${Math.max(amount.length, 1) + 0.5}ch` }}
-          value={amount}
-          onChange={(e) => setAmount(e.target.value.replace(/[^\d.,]/g, ''))}
-          aria-label="Amount"
-        />
-      </label>
+      <AmountInput value={amount} onChange={setAmount} currency={getCurrency()} autoFocus={!row} />
 
       <div className="field">
         <label htmlFor="entry-title">What was it?</label>
@@ -224,7 +217,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
 
       <div className="field">
         <label htmlFor="entry-date">Date</label>
-        <input id="entry-date" type="date" className="input" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <input id="entry-date" type="date" className="input" min="2000-01-01" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </div>
 
       <AnimatePresence>

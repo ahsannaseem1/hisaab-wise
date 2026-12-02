@@ -4,6 +4,7 @@ import { NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { RefreshPill } from './BrandLoader'
+import { Avatar } from './Greeting'
 import PasskeyOffer from './PasskeyOffer'
 import { useEntrySheet } from './EntrySheet'
 import { useData } from '../context/DataContext'
@@ -93,7 +94,10 @@ export default function Layout() {
       <header className="topbar">
         <Brand />
         <span className="topbar-title">{current?.label}</span>
-        <ThemeToggle />
+        <div className="topbar-right">
+          <ThemeToggle />
+          <Avatar size={36} />
+        </div>
       </header>
 
       {/* Pull-to-refresh indicator: follows the finger, spins once released */}

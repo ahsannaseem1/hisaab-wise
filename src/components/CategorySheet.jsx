@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
+import { cleanAmount, formatAmount } from '../lib/amount'
 import { MAX_AMOUNT } from '../lib/errors'
+import { checkTitle } from '../lib/validate'
 import { getCurrency, parseAmount } from '../lib/format'
 import { CATEGORY_ICONS } from '../lib/icons'
 import { PALETTE, nextPaletteColor } from '../lib/palette'
@@ -24,7 +26,7 @@ function CategoryForm({ category, onDone }) {
   const [name, setName] = useState(category?.name ?? '')
   const [color, setColor] = useState(category?.color ?? nextPaletteColor(categories.map((c) => c.color)))
   const [icon, setIcon] = useState(category?.icon ?? 'wallet')
-  const [budget, setBudget] = useState(category?.budget ? String(category.budget) : '')
+  const [budget, setBudget] = useState(category?.budget ? cleanAmount(String(category.budget)) : '')
   const [busy, setBusy] = useState(false)
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
@@ -33,7 +35,8 @@ function CategoryForm({ category, onDone }) {
   const submit = async (e) => {
     e.preventDefault()
     const clean = name.trim().replace(/\s+/g, ' ')
-    if (!clean) return setError('Name is required')
+    const nameErr = checkTitle(clean, 40, 'name')
+    if (nameErr) return setError(nameErr)
     const taken = categories.some((c) => c.id !== category?.id && c.name.toLowerCase() === clean.toLowerCase())
     if (taken) return setError('A category with this name already exists')
     const b = budget.trim() ? parseAmount(budget) : null
@@ -109,7 +112,7 @@ function CategoryForm({ category, onDone }) {
         <label htmlFor="cat-budget">Monthly budget (optional)</label>
         <div className="input-prefix">
           <span>{getCurrency()}</span>
-          <input id="cat-budget" className="input" inputMode="decimal" placeholder="No limit" value={budget} onChange={(e) => setBudget(e.target.value.replace(/[^\d.,]/g, ''))} />
+          <input id="cat-budget" className="input" inputMode="decimal" placeholder="No limit" value={formatAmount(budget)} onChange={(e) => setBudget(cleanAmount(e.target.value))} />
         </div>
         <small className="hint">You'll get a warning at 80% and an alert when you go over.</small>
       </div>

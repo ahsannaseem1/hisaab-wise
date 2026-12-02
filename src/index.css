@@ -1417,9 +1417,10 @@ button.hero-stat:hover {
   color: var(--muted);
 }
 .amount-field input {
-  /* width set inline from the value length so the currency hugs the number */
-  min-width: 1ch;
-  max-width: calc(100% - 3rem);
+  /* width and font size are set from JS (AmountInput) after measuring the real text */
+  min-width: 0.7em;
+  max-width: 100%;
+  padding: 0;
   border: 0;
   outline: 0;
   background: none;
@@ -2190,16 +2191,6 @@ img {
   color: var(--muted);
 }
 
-/* Hidden native switch used only to trigger the iPhone haptic (see lib/haptics.js) */
-.haptic-switch {
-  position: fixed;
-  left: -100px;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  opacity: 0;
-  pointer-events: none;
-}
 
 /* Change password */
 .pw-rules {
@@ -2228,4 +2219,316 @@ img {
 }
 .pw-show {
   align-self: flex-start;
+}
+
+/* ═════════════════════════ LIQUID GLASS (iOS 26-style) ═════════════════════════
+   Frosted translucent surfaces with a light edge, over a soft colour backdrop.
+   Falls back to solid surfaces with "Reduce Transparency" or no backdrop-filter. */
+:root {
+  --glass: rgba(255, 255, 255, 0.52);
+  --glass-strong: rgba(255, 255, 255, 0.74);
+  --glass-border: rgba(255, 255, 255, 0.75);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.95), inset 0 -1px 0 rgba(255, 255, 255, 0.3);
+  --glass-shadow: 0 10px 36px -14px rgba(70, 50, 170, 0.28), 0 2px 6px -2px rgba(70, 50, 170, 0.08);
+  --glass-blur: blur(22px) saturate(180%);
+  --fill: rgba(110, 100, 170, 0.09);
+  --fill-strong: rgba(110, 100, 170, 0.15);
+  --radius: 24px;
+}
+:root[data-theme='dark'] {
+  --glass: rgba(34, 33, 52, 0.48);
+  --glass-strong: rgba(28, 27, 44, 0.76);
+  --glass-border: rgba(255, 255, 255, 0.09);
+  --glass-edge: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 0 rgba(255, 255, 255, 0.03);
+  --glass-shadow: 0 14px 40px -16px rgba(0, 0, 0, 0.7);
+  --fill: rgba(255, 255, 255, 0.06);
+  --fill-strong: rgba(255, 255, 255, 0.1);
+}
+
+/* Soft colour backdrop the glass picks up */
+body::before {
+  content: '';
+  position: fixed;
+  inset: -10%;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(42% 38% at 12% 8%, rgba(109, 93, 252, 0.22), transparent 70%),
+    radial-gradient(38% 34% at 92% 18%, rgba(192, 75, 216, 0.16), transparent 70%),
+    radial-gradient(46% 40% at 78% 92%, rgba(27, 175, 122, 0.13), transparent 70%),
+    radial-gradient(40% 36% at 6% 78%, rgba(42, 120, 214, 0.12), transparent 70%);
+}
+:root[data-theme='dark'] body::before {
+  background:
+    radial-gradient(42% 38% at 12% 8%, rgba(109, 93, 252, 0.28), transparent 70%),
+    radial-gradient(38% 34% at 92% 18%, rgba(192, 75, 216, 0.2), transparent 70%),
+    radial-gradient(46% 40% at 78% 92%, rgba(27, 175, 122, 0.12), transparent 70%),
+    radial-gradient(40% 36% at 6% 78%, rgba(42, 120, 214, 0.14), transparent 70%);
+}
+
+/* Shared glass recipe */
+.card,
+.login-card,
+.tabbar,
+.topbar,
+.sidebar,
+.refresh-pill,
+.update-banner,
+.install-hint,
+.ptr,
+.toast,
+.chart-tip {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--glass-shadow);
+}
+.tabbar,
+.topbar,
+.sidebar,
+.refresh-pill,
+.update-banner,
+.install-hint,
+.toast {
+  background: var(--glass-strong);
+}
+.card {
+  border-radius: var(--radius);
+}
+
+/* Floating glass header (phones) */
+.topbar {
+  position: sticky;
+  top: calc(8px + env(safe-area-inset-top));
+  margin: 8px 12px 0;
+  padding: 8px 10px 8px 12px;
+  border-radius: 22px;
+}
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Floating glass tab bar with a lens-like active pill */
+.tabbar {
+  border-radius: 30px;
+  padding: 6px;
+}
+.tab {
+  border-radius: 24px;
+}
+.tab-active {
+  border-radius: 24px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: inset 0 1px 0 #fff, 0 4px 14px -6px rgba(70, 50, 170, 0.35);
+}
+:root[data-theme='dark'] .tab-active {
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.tab.active,
+.tab[aria-current='page'] {
+  color: var(--accent);
+}
+
+/* Floating glass sidebar (desktop) */
+@media (min-width: 900px) {
+  .sidebar {
+    margin: 12px 0 12px 12px;
+    height: calc(100dvh - 24px);
+    top: 12px;
+    border-radius: 28px;
+  }
+}
+
+/* Action button: gradient glass capsule */
+.fab {
+  border-radius: 30px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 14px 30px -10px var(--accent);
+}
+
+/* Capsule buttons and controls */
+.btn {
+  border-radius: 999px;
+}
+.btn-primary {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 10px 24px -10px color-mix(in oklab, var(--accent) 75%, transparent);
+}
+.btn-ghost {
+  background: var(--fill);
+  color: var(--accent);
+}
+.icon-btn {
+  border-radius: 999px;
+  background: var(--fill);
+}
+.input,
+.search,
+.chip,
+.cat-option,
+.status-option,
+.login-field {
+  background: var(--fill);
+  border-color: transparent;
+}
+.input,
+.search,
+.login-field {
+  border-radius: 16px;
+}
+.cat-option,
+.status-option,
+.chip {
+  border-radius: 999px;
+}
+.input:focus,
+.login-field:focus-within,
+.search:focus-within {
+  background: var(--glass-strong);
+  border-color: color-mix(in oklab, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 4px var(--accent-soft);
+}
+.segmented {
+  border-radius: 999px;
+  background: var(--fill);
+  border-color: transparent;
+}
+.segmented-pill {
+  border-radius: 999px;
+  background: var(--glass-strong);
+  box-shadow: var(--glass-edge), 0 4px 14px -8px rgba(70, 50, 170, 0.45);
+}
+.entry {
+  border-radius: 18px;
+}
+.entry:hover {
+  background: var(--fill);
+}
+
+/* Hero: gradient with a glass sheen and frosted stat tiles */
+.hero {
+  border-radius: 30px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 24px 50px -22px color-mix(in oklab, var(--accent) 80%, transparent);
+  touch-action: pan-y; /* horizontal swipes change the month */
+}
+.hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0) 38%);
+}
+.hero-stat {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+/* Large iOS-style titles + greeting */
+.page-title {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+.greeting {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 4px;
+}
+.greeting-sub {
+  color: var(--muted);
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.greeting-name {
+  font-size: 2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+}
+.avatar {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 800;
+  text-decoration: none;
+  background: var(--grad);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 3px var(--glass-strong), 0 8px 18px -8px var(--accent);
+}
+.month-switcher {
+  touch-action: pan-y;
+}
+
+/* Sheets: frosted dialog on desktop, near-opaque glass page on phones */
+.sheet {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  backdrop-filter: blur(40px) saturate(180%);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge), var(--shadow-lg);
+}
+.sheet-full {
+  background: color-mix(in oklab, var(--bg) 97%, transparent); /* forms must be easy to read */
+  border: 0;
+}
+.sheet-full .form-actions {
+  background: color-mix(in oklab, var(--bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+}
+.sheet-backdrop {
+  background: rgba(20, 16, 50, 0.28);
+}
+
+/* Login card is glass over the colourful blobs */
+.login-card {
+  border-radius: 32px;
+}
+
+/* Accessibility: "Reduce Transparency" or no blur support → solid surfaces */
+@media (prefers-reduced-transparency: reduce) {
+  .card, .login-card, .tabbar, .topbar, .sidebar, .refresh-pill, .update-banner, .install-hint, .ptr, .toast, .chart-tip, .sheet, .sheet-full {
+    background: var(--surface) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .card, .login-card, .tabbar, .topbar, .sidebar, .sheet {
+    background: var(--surface);
+  }
+}
+
+/* Amount field: invisible copy of the number with identical typography, used to measure it */
+.amount-field {
+  position: relative;
+}
+.amount-mirror {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: pre;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.amount-field input,
+.amount-mirror {
+  font-family: var(--font);
+}
+
+/* Greeting avatar only on desktop – phones already have it in the top bar */
+@media (max-width: 899px) {
+  .greeting .avatar {
+    display: none;
+  }
 }

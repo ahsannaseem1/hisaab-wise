@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import * as api from '../lib/api'
-import { getCurrency, monthKey, money } from '../lib/format'
+import { getCurrency, monthKey, money, shiftMonth } from '../lib/format'
 import { DEFAULT_CATEGORIES } from '../lib/palette'
 import { readPref, writePref } from '../lib/storage'
 import { budgetState, summarize } from '../lib/stats'
@@ -17,7 +17,14 @@ export function DataProvider({ children }) {
   const userId = user?.id // the session object changes on every token refresh – the id doesn't
   const [data, setData] = useState({ categories: [], expenses: [], incomes: [], loans: [] })
   const [loading, setLoading] = useState(true)
-  const [month, setMonth] = useState(monthKey())
+  const [month, setMonthState] = useState(monthKey())
+  const [monthDir, setMonthDir] = useState(1) // for slide animations: 1 = forward, -1 = back
+  const monthRef = useRef(month)
+  const setMonth = useCallback((m) => {
+    setMonthDir(m >= monthRef.current ? 1 : -1)
+    monthRef.current = m
+    setMonthState(m)
+  }, [])
   const [deductLoans, setDeductLoansState] = useState(() => readPref('pl:deductLoans', true))
   const seeding = useRef(false)
   const dataRef = useRef(data)
@@ -165,7 +172,9 @@ export function DataProvider({ children }) {
     busy: loading || refreshing,
     refresh,
     month,
+    monthDir,
     setMonth,
+    stepMonth: (d) => setMonth(shiftMonth(month, d)),
     deductLoans,
     setDeductLoans,
     currency,

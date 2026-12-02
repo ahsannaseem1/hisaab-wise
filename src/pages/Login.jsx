@@ -8,6 +8,7 @@ import { useAuth } from '../context/AuthContext'
 import { usernameToEmail } from '../lib/auth'
 import { biometricAvailable, biometricLabel, passkeyErrorMessage } from '../lib/biometric'
 import { friendlyError } from '../lib/errors'
+import { checkUsername } from '../lib/validate'
 import { readPref, writePref } from '../lib/storage'
 
 export default function Login() {
@@ -53,6 +54,11 @@ export default function Login() {
 
   const submit = async (e) => {
     e.preventDefault()
+    const userErr = checkUsername(username)
+    if (userErr) {
+      setError(userErr)
+      return setShake((n) => n + 1)
+    }
     setBusy(true)
     setError('')
     let error
