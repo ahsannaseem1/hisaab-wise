@@ -4,11 +4,12 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import AnimatedNumber from '../components/AnimatedNumber'
 import { useEntrySheet } from '../components/EntrySheet'
+import { ListSkeleton } from '../components/Skeletons'
 import { useData } from '../context/DataContext'
 import { dayLabel, money, monthLabel } from '../lib/format'
 
 export default function Loans() {
-  const { loans, save } = useData()
+  const { loans, save, busy } = useData()
   const { open } = useEntrySheet()
   const [filter, setFilter] = useState('all')
 
@@ -35,6 +36,16 @@ export default function Loans() {
       toast.error(e.message)
     }
   }
+
+  if (busy)
+    return (
+      <div className="page">
+        <div className="page-head">
+          <h1 className="page-title">Loans</h1>
+        </div>
+        <ListSkeleton />
+      </div>
+    )
 
   return (
     <div className="page">
@@ -101,12 +112,14 @@ export default function Loans() {
                         <span className="entry-title">{l.title}</span>
                         <span className="muted tiny">{dayLabel(l.due_on)}</span>
                       </span>
-                      <span className="entry-amount tabular">{money(l.amount)}</span>
-                      <motion.button whileTap={{ scale: 0.9 }} className={`status-chip ${l.status}`} onClick={() => flip(l)} title="Tap to toggle">
-                        <motion.span key={l.status} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-                          {l.status}
-                        </motion.span>
-                      </motion.button>
+                      <span className="loan-side">
+                        <span className="entry-amount tabular">{money(l.amount)}</span>
+                        <motion.button whileTap={{ scale: 0.9 }} className={`status-chip ${l.status}`} onClick={() => flip(l)} title="Tap to toggle">
+                          <motion.span key={l.status} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+                            {l.status}
+                          </motion.span>
+                        </motion.button>
+                      </span>
                     </div>
                   </motion.li>
                 ))}

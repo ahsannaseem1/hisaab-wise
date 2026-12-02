@@ -65,6 +65,27 @@ export function DataProvider({ children }) {
     }
   }, [load])
 
+  // Visible refresh (Overview tap, pull-to-refresh, "Sync now"): pages show skeletons + a loader pill.
+  const [refreshing, setRefreshing] = useState(false)
+  const refreshingRef = useRef(false)
+  const refresh = useCallback(async () => {
+    if (refreshingRef.current) return
+    refreshingRef.current = true
+    setRefreshing(true)
+    const started = Date.now()
+    try {
+      setData(await load())
+    } catch (e) {
+      toast.error('Could not refresh', { description: e.message })
+    } finally {
+      // Keep the loader up long enough to read as a refresh, not a flicker.
+      setTimeout(() => {
+        setRefreshing(false)
+        refreshingRef.current = false
+      }, Math.max(0, 700 - (Date.now() - started)))
+    }
+  }, [load])
+
   useEffect(() => {
     if (!userId) return
     let cancelled = false
@@ -140,6 +161,9 @@ export function DataProvider({ children }) {
   const value = {
     ...data,
     loading,
+    refreshing,
+    busy: loading || refreshing,
+    refresh,
     month,
     setMonth,
     deductLoans,

@@ -1866,3 +1866,264 @@ img {
   color: #fff;
   vertical-align: 0;
 }
+
+/* ───────────────────────── Full-screen form on phones ───────────────────────── */
+.sheet-root.is-fullscreen {
+  align-items: stretch;
+}
+.sheet-full {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 100dvh; /* replaced by the keyboard-free height from JS */
+  max-height: none;
+  border-radius: 0;
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: 0;
+  overflow: hidden;
+}
+.sheet-full .sheet-head {
+  padding: 14px 16px 10px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet-body {
+  overflow-x: hidden; /* never scroll sideways */
+  touch-action: pan-y;
+}
+.sheet-full .sheet-body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 20px 0;
+  -webkit-overflow-scrolling: touch;
+}
+.sheet-full .entry-form {
+  min-height: 100%;
+}
+/* Save / Delete stay pinned at the bottom – above the keyboard when it's open */
+.sheet-full .form-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  margin: auto -20px 0;
+  padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+}
+.sheet-full.kb-open .form-actions {
+  padding-bottom: 10px;
+}
+.sheet-full .import {
+  padding-bottom: 16px;
+}
+
+/* ───────────────────────── Loaders ───────────────────────── */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+.brand-loader {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 14px;
+}
+.brand-loader > * {
+  grid-area: 1 / 1;
+}
+.brand-loader-ring {
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 0 25%, #6d5dfc 50%, #c04bd8 75%, transparent 100%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  animation: spin 0.9s linear infinite;
+}
+.brand-loader-label {
+  grid-area: 2 / 1;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.refresh-pill {
+  position: fixed;
+  left: 50%;
+  top: calc(68px + env(safe-area-inset-top)); /* just under the phone top bar */
+  translate: -50% 0;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 16px 7px 8px;
+  border-radius: 999px;
+  font-size: 0.86rem;
+  font-weight: 700;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.refresh-pill-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+}
+.refresh-pill-mark > * {
+  grid-area: 1 / 1;
+}
+.refresh-pill-mark .brand-loader-ring {
+  width: 30px;
+  height: 30px;
+}
+.refresh-pill .logo-mark,
+.ptr .logo-mark {
+  box-shadow: none;
+}
+@media (min-width: 900px) {
+  .refresh-pill {
+    top: 20px; /* no top bar on desktop */
+    left: calc(50% + 124px); /* centre over the content, not the sidebar */
+  }
+}
+/* pull-to-refresh indicator (follows the finger) */
+.ptr {
+  position: fixed;
+  left: 50%;
+  top: calc(8px + env(safe-area-inset-top));
+  z-index: 55;
+  padding: 8px;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+  will-change: transform;
+}
+
+/* ───────────────────────── Skeletons ───────────────────────── */
+.bone {
+  display: block;
+  flex-shrink: 0;
+  background: linear-gradient(90deg, var(--surface-2) 0%, var(--border) 50%, var(--surface-2) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.3s infinite;
+}
+.skeleton-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sk-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 24px;
+  border-radius: 26px;
+  background: color-mix(in oklab, var(--accent) 10%, var(--surface));
+}
+.sk-hero-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.sk-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.sk-grid.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.sk-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.sk-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 14px 4px 4px;
+}
+.sk-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.sk-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.sk-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.sk-bars {
+  height: 180px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+@media (max-width: 420px) {
+  .sk-hero-stats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ───────────────────────── Update banner ───────────────────────── */
+.update-banner {
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  top: calc(12px + env(safe-area-inset-top));
+  z-index: 210;
+  max-width: 520px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 10px 12px 14px;
+  border-radius: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
+}
+.update-banner > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.update-banner span {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  font-size: 0.88rem;
+}
+.update-banner small {
+  color: var(--muted);
+  font-size: 0.76rem;
+}
+
+/* Loans: amount + status side by side; stacked on phones so the loan name has room */
+.loan-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+@media (max-width: 420px) {
+  .loan-side {
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+  }
+  .loan-side .status-chip {
+    padding-block: 3px;
+  }
+}

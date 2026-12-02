@@ -3,7 +3,11 @@ import { BarChart3, HandCoins, LayoutDashboard, LogOut, Moon, Plus, Settings, Su
 import { NavLink, useLocation, useOutlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
+import { RefreshPill } from './BrandLoader'
 import { useEntrySheet } from './EntrySheet'
+import { useData } from '../context/DataContext'
+import usePullToRefresh from './usePullToRefresh'
+import { LogoMark } from './Logo'
 import Logo from './Logo'
 
 const NAV = [
@@ -46,7 +50,16 @@ export default function Layout() {
   const outlet = useOutlet()
   const { signOut } = useAuth()
   const { open } = useEntrySheet()
+  const { refresh, refreshing } = useData()
   const current = NAV.find((n) => n.to === location.pathname)
+  const pull = usePullToRefresh(refresh)
+
+  // Tapping Overview always reloads the latest data (with loader) and scrolls to the top.
+  const onNav = (to) => {
+    if (to !== '/') return
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    refresh()
+  }
 
   return (
     <div className="shell">
@@ -54,7 +67,7 @@ export default function Layout() {
         <Brand />
         <nav>
           {NAV.map(({ to, label, Icon }) => (
-            <NavLink key={to} to={to} end className="side-link">
+            <NavLink key={to} to={to} end className="side-link" onClick={() => onNav(to)}>
               {({ isActive }) => (
                 <>
                   {isActive && <motion.span layoutId="side-active" className="side-active" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
@@ -81,6 +94,14 @@ export default function Layout() {
         <span className="topbar-title">{current?.label}</span>
         <ThemeToggle />
       </header>
+
+      {/* Pull-to-refresh indicator: follows the finger, spins once released */}
+      <div className="ptr" style={{ transform: `translate(-50%, ${pull.offset - 56}px)`, opacity: Math.min(1, pull.offset / 60) }} aria-hidden="true">
+        <span style={{ transform: `rotate(${pull.offset * 4}deg)`, display: 'grid' }}>
+          <LogoMark size={30} />
+        </span>
+      </div>
+      <AnimatePresence>{refreshing && <RefreshPill />}</AnimatePresence>
 
       <main className="main">
         <AnimatePresence mode="wait">
@@ -110,7 +131,7 @@ export default function Layout() {
 
       <nav className="tabbar">
         {NAV.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} end className="tab">
+          <NavLink key={to} to={to} end className="tab" onClick={() => onNav(to)}>
             {({ isActive }) => (
               <>
                 {isActive && <motion.span layoutId="tab-active" className="tab-active" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}

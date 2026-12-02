@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Eye, EyeOff, Loader2, Lock, User } from 'lucide-react'
 import { useState } from 'react'
 import { ThemeToggle } from '../components/Layout'
+import InstallHint from '../components/InstallHint'
 import Logo, { LogoMark } from '../components/Logo'
 import { useAuth } from '../context/AuthContext'
 import { usernameToEmail } from '../lib/auth'
@@ -95,6 +96,7 @@ export default function Login() {
         </motion.button>
         <p className="muted tiny">Private app · accounts are created by the owner only</p>
       </motion.form>
+      <InstallHint />
     </div>
   )
 }

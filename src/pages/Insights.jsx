@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import AnimatedNumber from '../components/AnimatedNumber'
 import MonthSwitcher from '../components/MonthSwitcher'
+import { InsightsSkeleton } from '../components/Skeletons'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import { money, monthLabel } from '../lib/format'
@@ -35,7 +36,7 @@ function ChartTip({ active, payload, label, labelFormat }) {
 const compact = (v) => money(v, { compact: true })
 
 export default function Insights() {
-  const { categories, expenses, incomes, loans, month, deductLoans } = useData()
+  const { categories, expenses, incomes, loans, month, deductLoans, busy } = useData()
   const { theme } = useTheme()
   const t = ink[theme]
   const [range, setRange] = useState(6)
@@ -74,6 +75,16 @@ export default function Insights() {
   const hasSeries = active.length > 0
   const noSeries = <p className="muted empty-chart">No income or spending in the last {range} months</p>
   const axisProps = { tick: { fill: t.axis, fontSize: 11 }, axisLine: false, tickLine: false }
+
+  if (busy)
+    return (
+      <div className="page">
+        <div className="page-head">
+          <MonthSwitcher />
+        </div>
+        <InsightsSkeleton />
+      </div>
+    )
 
   return (
     <div className="page">

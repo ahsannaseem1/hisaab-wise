@@ -21,7 +21,7 @@ function Switch({ checked, onChange, label }) {
 }
 
 export default function Settings() {
-  const { categories, deductLoans, setDeductLoans, reload, currency: savedCurrency, setCurrency: saveCurrency } = useData()
+  const { categories, deductLoans, setDeductLoans, refresh, refreshing, currency: savedCurrency, setCurrency: saveCurrency } = useData()
   const { theme, toggle } = useTheme()
   const { user, signOut } = useAuth()
   const [catSheet, setCatSheet] = useState({ open: false, category: null })
@@ -103,8 +103,8 @@ export default function Settings() {
             </span>
             <ChevronRight size={18} className="muted" />
           </button>
-          <button className="settings-row" onClick={reload}>
-            <RefreshCw size={20} />
+          <button className="settings-row" onClick={refresh} disabled={refreshing}>
+            <RefreshCw size={20} className={refreshing ? 'spin' : ''} />
             <span className="grow">
               <strong>Sync now</strong>
               <small className="muted">Reload the latest data from the cloud</small>

@@ -1,11 +1,11 @@
-import { MotionConfig, motion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import { Suspense, lazy } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { EntrySheetProvider } from './components/EntrySheet'
-import InstallHint from './components/InstallHint'
+import BrandLoader from './components/BrandLoader'
 import Layout from './components/Layout'
-import { LogoMark } from './components/Logo'
+import UpdatePrompt from './components/UpdatePrompt'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
@@ -21,9 +21,7 @@ const Insights = lazy(() => import('./pages/Insights'))
 function Splash() {
   return (
     <div className="splash">
-      <motion.div className="login-logo" animate={{ scale: [1, 1.12, 1], rotate: [0, 6, 0] }} transition={{ repeat: Infinity, duration: 1.4 }}>
-        <LogoMark size={68} />
-      </motion.div>
+      <BrandLoader size={64} />
     </div>
   )
 }
@@ -79,7 +77,7 @@ export default function App() {
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
         <Toasts />
-        <InstallHint />
+        <UpdatePrompt />
         {isConfigured ? (
           <AuthProvider>
             <BrowserRouter>

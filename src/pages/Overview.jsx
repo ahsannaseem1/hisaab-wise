@@ -6,6 +6,7 @@ import CategoryIcon from '../components/CategoryIcon'
 import { useEntrySheet } from '../components/EntrySheet'
 import MonthSwitcher from '../components/MonthSwitcher'
 import ProgressBar from '../components/ProgressBar'
+import { OverviewSkeleton } from '../components/Skeletons'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import { dayLabel, money, monthLabel } from '../lib/format'
@@ -16,7 +17,7 @@ const stagger = { show: { transition: { staggerChildren: 0.05 } } }
 const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 26 } } }
 
 export default function Overview() {
-  const { categories, summary, month, deductLoans, loading } = useData()
+  const { categories, summary, month, deductLoans, loading, busy } = useData()
   const { theme } = useTheme()
   const { open } = useEntrySheet()
   const [tab, setTab] = useState('all')
@@ -40,6 +41,16 @@ export default function Overview() {
   }, [tab, query, summary])
 
   const listTotal = list.reduce((s, r) => s + r.amount, 0)
+
+  if (busy)
+    return (
+      <div className="page">
+        <div className="page-head">
+          <MonthSwitcher />
+        </div>
+        <OverviewSkeleton />
+      </div>
+    )
 
   return (
     <div className="page">
