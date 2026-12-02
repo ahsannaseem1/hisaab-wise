@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import { MAX_AMOUNT } from '../lib/errors'
-import { defaultDateFor, getCurrency, money, parseAmount } from '../lib/format'
+import { defaultDateFor, getCurrency, monthLabel, money, parseAmount } from '../lib/format'
 import { iconFor } from '../lib/icons'
 import { seriesColor } from '../lib/palette'
 import Sheet from './Sheet'
@@ -35,7 +35,7 @@ export function EntrySheetProvider({ children }) {
 }
 
 function EntryForm({ type: initialType, row, preset, onDone }) {
-  const { categories, expenses, incomes, loans, month, save, remove } = useData()
+  const { categories, expenses, incomes, loans, month, setMonth, save, remove } = useData()
   const { theme } = useTheme()
   const [type, setType] = useState(initialType)
   const meta = TYPES.find((t) => t.key === type)
@@ -81,7 +81,15 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
       if (type === 'expenses') base.category_id = categoryId
       if (type === 'loans') base.status = status
       await save(type, base)
-      toast.success(`${row ? 'Updated' : 'Added'} ${title.trim()}`, { description: money(n) })
+      // Saved into a month that isn't on screen? Say where it went and offer to jump there.
+      const savedMonth = date.slice(0, 7)
+      if (savedMonth !== month)
+        toast.success(`${row ? 'Updated' : 'Added'} ${title.trim()} in ${monthLabel(savedMonth)}`, {
+          description: `${money(n)} · you're viewing ${monthLabel(month)}`,
+          action: { label: `Show ${monthLabel(savedMonth, 'name')}`, onClick: () => setMonth(savedMonth) },
+          duration: 8000,
+        })
+      else toast.success(`${row ? 'Updated' : 'Added'} ${title.trim()}`, { description: money(n) })
       onDone()
     } catch (err) {
       setError(err.message)
