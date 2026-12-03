@@ -9,18 +9,40 @@ const PERSONAL = ['pl:theme', 'pl:palette', 'pl:payMethods', 'pl:hideAmounts', '
 export const PREFS_EVENT = 'hw:prefs' // fired after a user's settings are loaded, so the UI re-reads them
 
 let pushTimer = null
+// "changed on this phone but not yet saved to the account" – survives closing the app, so the next
+// start sends the local settings instead of overwriting them with the older copy from the account.
+const DIRTY = (id) => `hw:prefsDirty:${id}`
+const mark = (id, on) => {
+  try {
+    if (on) localStorage.setItem(DIRTY(id), '1')
+    else localStorage.removeItem(DIRTY(id))
+  } catch {
+    /* ignore */
+  }
+}
+const isDirty = (id) => {
+  try {
+    return localStorage.getItem(DIRTY(id)) === '1'
+  } catch {
+    return false
+  }
+}
+let currentId = null
 let guestMode = false
 let unsub = null
 
 function push() {
   clearTimeout(pushTimer)
+  if (guestMode) return
+  const id = currentId
+  if (id) mark(id, true)
   pushTimer = setTimeout(async () => {
-    if (guestMode) return
     const prefs = userPrefsSnapshot()
     try {
-      await supabase.auth.updateUser({ data: { prefs } })
+      const { error } = await supabase.auth.updateUser({ data: { prefs } })
+      if (!error && id === currentId) mark(id, false)
     } catch {
-      /* offline – the local copy is kept and the next change syncs everything */
+      /* offline – stays marked, sent on the next change or the next start */
     }
   }, 700)
 }
@@ -28,6 +50,7 @@ function push() {
 /** Called when someone signs in (or a guest starts). Loads their settings and starts syncing. */
 export async function startUserPrefs(user, { guest = false } = {}) {
   guestMode = guest
+  currentId = user.id
   setPrefUser(user.id)
   unsub?.()
   unsub = onUserPrefChange(() => push())
@@ -44,7 +67,10 @@ export async function startUserPrefs(user, { guest = false } = {}) {
   } catch {
     /* offline: use what we have */
   }
-  if (remote && Object.keys(remote).length) {
+  if (isDirty(user.id)) {
+    // changes made here never reached the account (app closed quickly / offline): this phone wins
+    push()
+  } else if (remote && Object.keys(remote).length) {
     for (const [k, v] of Object.entries(remote)) if (isUserPref(k)) writePref(k, v, { silent: true })
   } else {
     // First time on the new system: this device's current settings become the account's settings.
@@ -68,6 +94,7 @@ export function stopUserPrefs(id, { guest = false } = {}) {
   unsub = null
   if (guest && id) clearUserPrefs(id)
   setPrefUser(null)
+  currentId = null
   guestMode = false
   window.dispatchEvent(new Event(PREFS_EVENT))
 }
