@@ -1,35 +1,38 @@
 import { MotionConfig } from 'framer-motion'
-import { Suspense, lazy, useEffect } from 'react'
+import { Suspense, lazy, useEffect, useState } from 'react'
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
-import { EntrySheetProvider } from './components/EntrySheet'
-import BrandLoader from './components/BrandLoader'
-import Celebration from './components/Celebration'
 import Layout from './components/Layout'
 import UpdatePrompt from './components/UpdatePrompt'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
+import { readPref } from './lib/storage'
 import { isConfigured } from './lib/supabase'
+import AddTx from './pages/AddTx'
+import Budgets from './pages/Budgets'
+import Goals from './pages/Goals'
+import Home from './pages/Home'
 import Loans from './pages/Loans'
 import Login from './pages/Login'
-import Overview from './pages/Overview'
-import Settings from './pages/Settings'
+import Notifications from './pages/Notifications'
+import Onboarding, { ONBOARDED_KEY } from './pages/Onboarding'
+import Profile from './pages/Profile'
+import ProfileSection from './pages/ProfileSection'
+import Splash from './pages/Splash'
+import Transactions from './pages/Transactions'
+import TxAdded from './pages/TxAdded'
+import TxDetails from './pages/TxDetails'
 
-// Charts (recharts) are heavy – only download them when Insights is opened.
+// Heavy screens load on demand: charts (Insights), the assistant, the camera + text reader (Scan).
 const loadInsights = () => import('./pages/Insights')
 const Insights = lazy(loadInsights)
-// Fetch it in the background shortly after start-up, so tapping Insights never waits on a download.
-// (waits a few seconds first, so parsing the chart library never competes with your first taps)
+const Ai = lazy(() => import('./pages/Ai'))
+const Scan = lazy(() => import('./pages/Scan'))
+// Fetch Insights in the background shortly after start-up, so tapping it never waits on a download.
 if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => loadInsights().catch(() => {})), 4000) // offline: it's in the app cache anyway
 
-function Splash() {
-  return (
-    <div className="splash">
-      <BrandLoader size={64} />
-    </div>
-  )
-}
+const lazyPage = (el) => <Suspense fallback={<div className="screen screen-soft"><div className="screen-in"><span className="bone hero-bone" /></div></div>}>{el}</Suspense>
 
 function SetupNeeded() {
   return (
@@ -44,40 +47,69 @@ function SetupNeeded() {
   )
 }
 
-/** Signed out: show the login screen at "/", so signing in always lands on the dashboard. */
+/** Signed out: first launch → onboarding; then the login screen at "/", so signing in lands on Home. */
 function SignedOut() {
   const location = useLocation()
   const navigate = useNavigate()
+  const [onboarded, setOnboarded] = useState(() => readPref(ONBOARDED_KEY, false) === true)
   useEffect(() => {
     if (location.pathname !== '/') navigate('/', { replace: true })
   }, [location.pathname, navigate])
+  if (!onboarded) return <Onboarding onDone={() => setOnboarded(true)} />
   return <Login />
+}
+
+const SPLASH_SEEN = 'hw:splash' // once per app launch (this tab)
+function useSplash() {
+  const [done, setDone] = useState(() => {
+    try {
+      return sessionStorage.getItem(SPLASH_SEEN) === '1'
+    } catch {
+      return true
+    }
+  })
+  useEffect(() => {
+    if (done) return
+    const t = setTimeout(() => {
+      try {
+        sessionStorage.setItem(SPLASH_SEEN, '1')
+      } catch {
+        /* ignore */
+      }
+      setDone(true)
+    }, 1500)
+    return () => clearTimeout(t)
+  }, [done])
+  return done
 }
 
 function Gate() {
   const { session, ready } = useAuth()
-  if (!ready) return <Splash />
+  const splashDone = useSplash()
+  if (!ready || !splashDone) return <Splash />
   if (!session) return <SignedOut />
   return (
     <DataProvider>
-      <EntrySheetProvider>
-        <Routes>
-          <Route element={<Layout />}>
-            <Route index element={<Overview />} />
-            <Route
-              path="insights"
-              element={
-                <Suspense fallback={<div className="page"><div className="skeleton" style={{ height: 240 }} /></div>}>
-                  <Insights />
-                </Suspense>
-              }
-            />
-            <Route path="loans" element={<Loans />} />
-            <Route path="settings" element={<Settings />} />
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Route>
-        </Routes>
-      </EntrySheetProvider>
+      <Routes>
+        <Route element={<Layout />}>
+          <Route index element={<Home />} />
+          <Route path="transactions" element={<Transactions />} />
+          <Route path="t/:type/:id" element={<TxDetails />} />
+          <Route path="add" element={<AddTx />} />
+          <Route path="added" element={<TxAdded />} />
+          <Route path="insights" element={lazyPage(<Insights />)} />
+          <Route path="budgets" element={<Budgets />} />
+          <Route path="goals" element={<Goals />} />
+          <Route path="notifications" element={<Notifications />} />
+          <Route path="profile" element={<Profile />} />
+          <Route path="profile/:section" element={<ProfileSection />} />
+          <Route path="loans" element={<Loans />} />
+          <Route path="ai" element={lazyPage(<Ai />)} />
+          <Route path="scan" element={lazyPage(<Scan />)} />
+          <Route path="settings" element={<Navigate to="/profile" replace />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Route>
+      </Routes>
     </DataProvider>
   )
 }
@@ -93,7 +125,6 @@ export default function App() {
       <MotionConfig reducedMotion="user">
         <Toasts />
         <UpdatePrompt />
-        <Celebration />
         {isConfigured ? (
           <AuthProvider>
             <BrowserRouter>

@@ -5,37 +5,38 @@ import { PREFS_EVENT } from '../lib/userPrefs'
 const ThemeCtx = createContext(null)
 
 export const PALETTES = [
+  { id: 'sky', name: 'Sky', note: 'Light and airy blue' },
   { id: 'violet', name: 'Violet', note: 'The original' },
   { id: 'graphite', name: 'Graphite', note: 'Neutral and calm' },
   { id: 'navy', name: 'Navy', note: 'Classic banking blue' },
   { id: 'evergreen', name: 'Evergreen', note: 'Ledger green' },
   { id: 'sand', name: 'Sand', note: 'Warm stone and clay' },
 ]
-const validPalette = (p) => (PALETTES.some((x) => x.id === p) ? p : 'violet')
+const validPalette = (p) => (PALETTES.some((x) => x.id === p) ? p : 'sky')
 
 const systemTheme = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => readPref('pl:theme', null) || systemTheme())
-  const [palette, setPaletteState] = useState(() => validPalette(readPref('pl:palette', 'violet')))
+  const [palette, setPaletteState] = useState(() => validPalette(readPref('pl:palette', 'sky')))
 
   useEffect(() => {
     const root = document.documentElement
     root.dataset.theme = theme
     root.dataset.palette = palette
     // Browser / Android status bar: the page colour of this theme
-    const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
+    const bg = getComputedStyle(root).getPropertyValue('--sky-2').trim() // the colour at the top of every screen
     if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
     if (readPref('pl:theme', null) !== theme) writePref('pl:theme', theme)
-    if (readPref('pl:palette', 'violet') !== palette) writePref('pl:palette', palette)
+    if (readPref('pl:palette', 'sky') !== palette) writePref('pl:palette', palette)
   }, [theme, palette])
 
   // when someone signs in / out, switch to their theme
   useEffect(() => {
     const on = () => {
       setTheme(readPref('pl:theme', null) || systemTheme())
-      setPaletteState(validPalette(readPref('pl:palette', 'violet')))
+      setPaletteState(validPalette(readPref('pl:palette', 'sky')))
     }
     window.addEventListener(PREFS_EVENT, on)
     return () => window.removeEventListener(PREFS_EVENT, on)

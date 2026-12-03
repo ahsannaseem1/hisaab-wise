@@ -5,7 +5,7 @@ try {
   if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
   document.documentElement.dataset.theme = t
   var pal = JSON.parse(localStorage.getItem('pl:palette'))
-  document.documentElement.dataset.palette = /^(violet|graphite|navy|evergreen|sand)$/.test(pal) ? pal : 'violet'
+  document.documentElement.dataset.palette = /^(sky|violet|graphite|navy|evergreen|sand)$/.test(pal) ? pal : 'sky'
 } catch {
   /* storage blocked – fall back to CSS default */
 }

@@ -22,21 +22,46 @@ async function fetchAll(table, orderCol) {
 }
 
 const num = (rows) => rows.map((r) => ('amount' in r ? { ...r, amount: Number(r.amount) } : r))
+const normRow = (table, r) => (table === 'categories' ? normCat(r) : table === 'goals' ? { ...r, target: Number(r.target) } : num([r])[0])
 const normCat = (c) => ({ ...c, budget: c.budget === null ? null : Number(c.budget) })
+
+// Tables / columns added by the 2026-12 redesign update. Until that SQL has been run, the app keeps
+// working without them (goals hidden, payment methods not saved) instead of failing.
+const MISSING = new Set(['42P01', 'PGRST205', 'PGRST204', '42703'])
+async function optionalAll(table, orderCol) {
+  try {
+    return await fetchAll(table, orderCol)
+  } catch (e) {
+    if (MISSING.has(e.code)) return null
+    throw e
+  }
+}
+async function hasColumn(table, col) {
+  const { error } = await supabase.from(table).select(col).limit(1)
+  if (!error) return true
+  if (MISSING.has(error.code)) return false
+  raise(error)
+}
 
 export async function loadAll() {
   if (isGuest()) return guestApi.loadAll() // guest: memory only, never the database
-  const [categories, expenses, incomes, loans] = await Promise.all([
+  const [categories, expenses, incomes, loans, goals, contributions, payCol] = await Promise.all([
     fetchAll('categories', 'sort_order'),
     fetchAll('expenses', 'spent_on'),
     fetchAll('incomes', 'received_on'),
     fetchAll('loans', 'due_on'),
+    optionalAll('goals', 'created_at'),
+    optionalAll('goal_contributions', 'added_on'),
+    hasColumn('expenses', 'payment_method'),
   ])
   return {
     categories: categories.map(normCat).sort((a, b) => a.sort_order - b.sort_order),
     expenses: num(expenses),
     incomes: num(incomes),
     loans: num(loans),
+    goals: (goals || []).map((g) => ({ ...g, target: Number(g.target) })).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '')),
+    goal_contributions: num(contributions || []),
+    features: { goals: goals !== null && contributions !== null, paymentMethods: payCol },
   }
 }
 
@@ -44,14 +69,14 @@ export async function insertRow(table, row) {
   if (isGuest()) return guestApi.insertRow(table, row) // guest: memory only, never the database
   const { data, error } = await supabase.from(table).insert(row).select().single()
   if (error) raise(error)
-  return table === 'categories' ? normCat(data) : num([data])[0]
+  return normRow(table, data)
 }
 
 export async function updateRow(table, id, patch) {
   if (isGuest()) return guestApi.updateRow(table, id, patch) // guest: memory only, never the database
   const { data, error } = await supabase.from(table).update(patch).eq('id', id).select().single()
   if (error) raise(error)
-  return table === 'categories' ? normCat(data) : num([data])[0]
+  return normRow(table, data)
 }
 
 export async function deleteRow(table, id) {

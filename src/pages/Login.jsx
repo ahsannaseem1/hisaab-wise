@@ -1,19 +1,22 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Lock, ScanFace, User, UserRound } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, Moon, ScanFace, ShieldCheck, Sun, User, UserRound } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ThemeToggle } from '../components/Layout'
+import { useTheme } from '../context/ThemeContext'
+import Orb from '../ui/Orb'
+import { RoundBtn } from '../ui/kit'
 import InstallHint from '../components/InstallHint'
-import Logo, { LogoMark } from '../components/Logo'
+import Logo from '../components/Logo'
 import { useAuth } from '../context/AuthContext'
 import { usernameToEmail } from '../lib/auth'
 import { biometricAvailable, biometricLabel, passkeyErrorMessage } from '../lib/biometric'
 import { friendlyError } from '../lib/errors'
 import { checkUsername } from '../lib/validate'
-import { readPref, writePref } from '../lib/storage'
+import { writePref } from '../lib/storage'
 import Tick from '../components/Tick'
 
 export default function Login() {
   const { signIn, signInWithPasskey, enterGuest } = useAuth()
+  const { theme, toggle } = useTheme()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -23,7 +26,6 @@ export default function Login() {
   const [bio, setBio] = useState(false) // device can do Face ID / Touch ID
   const [bioBusy, setBioBusy] = useState(false)
   const label = biometricLabel()
-  const setUpHere = readPref('pl:hasPasskey', false) // Face ID already set up on this device
 
   useEffect(() => {
     biometricAvailable().then(setBio)
@@ -96,9 +98,9 @@ export default function Login() {
     }
   }
 
-  const faceIdButton = (primary) => (
-    <motion.button type="button" whileTap={{ scale: 0.97 }} className={`btn ${primary ? 'btn-primary btn-lg' : 'btn-ghost'} faceid-btn`} onClick={faceId} disabled={bioBusy || busy}>
-      {bioBusy ? <Loader2 className="spin" size={20} /> : <ScanFace size={20} />} Sign in with {label}
+  const faceIdButton = (
+    <motion.button type="button" whileTap={{ scale: 0.92 }} className="faceid-square" onClick={faceId} disabled={bioBusy || busy} aria-label={`Sign in with ${label}`} title={`Sign in with ${label}`}>
+      {bioBusy ? <Loader2 className="spin" size={22} /> : <ScanFace size={24} strokeWidth={1.8} />}
       <Tick />
     </motion.button>
   )
@@ -133,43 +135,32 @@ export default function Login() {
   }
 
   return (
-    <div className="login">
-      <div className="blobs" aria-hidden>
-        <span className="blob b1" />
-        <span className="blob b2" />
-        <span className="blob b3" />
-      </div>
-      <div className="login-theme">
-        <ThemeToggle />
+    <div className="login-screen">
+      <span className="sky-dots" aria-hidden="true" />
+      <div className="login-top">
+        <Orb size={58} />
+        <RoundBtn icon={theme === 'dark' ? Sun : Moon} label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`} onClick={toggle} className="glass" />
       </div>
       <motion.form
         key={shake}
         onSubmit={submit}
-        className="login-card glass"
-        initial={shake ? { x: 0 } : { opacity: 0, y: 30, scale: 0.96 }}
-        animate={shake ? { x: [0, -12, 12, -8, 8, 0] } : { opacity: 1, y: 0, scale: 1 }}
-        transition={shake ? { duration: 0.4 } : { type: 'spring', stiffness: 260, damping: 24 }}
+        className="login-form"
+        initial={shake ? { x: 0 } : { opacity: 0, y: 24 }}
+        animate={shake ? { x: [0, -12, 12, -8, 8, 0] } : { opacity: 1, y: 0 }}
+        transition={shake ? { duration: 0.4 } : { type: 'spring', stiffness: 240, damping: 24 }}
       >
-        <motion.div className="login-logo" initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 15, delay: 0.15 }}>
-          <LogoMark size={68} />
-        </motion.div>
-        <h1 className="login-wordmark">
-          <Logo mark={false} urdu />
-        </h1>
-        <p className="muted">Welcome back. Sign in to continue.</p>
+        <h1 className="login-title">Welcome back 👋</h1>
+        <p className="login-sub">
+          Sign in to continue managing your money with <Logo mark={false} className="logo-inline" />
+        </p>
 
-        {bio && setUpHere && (
-          <>
-            {faceIdButton(true)}
-            <div className="or-divider">
-              <span>or use your password</span>
-            </div>
-          </>
-        )}
-
-        <label className="login-field">
-          <User size={18} />
+        <label className="field-label" htmlFor="login-user">
+          Username
+        </label>
+        <div className="login-field">
+          <User size={19} />
           <input
+            id="login-user"
             type="text"
             autoComplete="username webauthn"
             autoCapitalize="none"
@@ -181,15 +172,19 @@ export default function Login() {
             onChange={(e) => setUsername(e.target.value)}
             required
           />
+        </div>
+        <label className="field-label" htmlFor="login-pass">
+          Password
         </label>
-        <label className="login-field">
-          <Lock size={18} />
-          <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-          <button type="button" className="icon-btn small" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
-            {show ? <EyeOff size={18} /> : <Eye size={18} />}
+        <div className="login-field">
+          <Lock size={19} />
+          <input id="login-pass" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
+          <button type="button" className="eye" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
+            {show ? <EyeOff size={19} /> : <Eye size={19} />}
             <Tick />
           </button>
-        </label>
+        </div>
+        <p className="forgot">Forgot your password? Ask the app owner to reset it.</p>
 
         <AnimatePresence>
           {error && (
@@ -199,16 +194,21 @@ export default function Login() {
           )}
         </AnimatePresence>
 
-        <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className={`btn ${bio && setUpHere ? 'btn-ghost' : 'btn-primary'} btn-lg`} disabled={busy || bioBusy}>
-          {busy ? <Loader2 className="spin" size={20} /> : 'Sign in'}
-          <Tick />
-        </motion.button>
-        {bio && !setUpHere && faceIdButton(false)}
+        <div className="login-actions">
+          <motion.button whileTap={{ scale: 0.97 }} className="btn-primary-lg grow" disabled={busy || bioBusy}>
+            {busy ? <Loader2 className="spin" size={22} /> : 'Sign in'}
+            <Tick />
+          </motion.button>
+          {bio && faceIdButton}
+        </div>
+
         <button type="button" className="guest-link" onClick={enterGuest}>
           <UserRound size={16} /> Just looking? <strong>Try it as a guest</strong>
           <Tick />
         </button>
-        <p className="muted tiny">Private app · accounts are created by the owner only</p>
+        <p className="private-note">
+          <ShieldCheck size={14} /> Private app · accounts are created by the owner only
+        </p>
       </motion.form>
       <InstallHint />
     </div>

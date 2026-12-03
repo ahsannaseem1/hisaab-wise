@@ -46,7 +46,7 @@ html.android-app[data-theme='dark'] #boot {
 #boot .boot-name {
   position: relative;
   margin: 0;
-  font: 800 clamp(28px, 9vw, 40px) / 1 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font: 800 clamp(28px, 9vw, 40px) / 1 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   letter-spacing: -0.035em;
   color: #14142a;
 }
@@ -69,8 +69,8 @@ html.android-app[data-theme='dark'] #boot .boot-name {
   height: calc(env(safe-area-inset-top, 0px) + 11px);
   z-index: 300;
   pointer-events: none;
-  background-color: #f5f5fb;
+  background-color: #388cb8;
 }
 :where(html[data-theme="dark"] .status-strip) {
-  background-color: #0c0c16;
+  background-color: #0e3550;
 }

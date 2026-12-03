@@ -4,6 +4,7 @@ import Tick from './Tick'
 
 // Mini previews: page colour, balance-card colour, accent (light / dark). Mirrors the palettes in index.css.
 const SWATCH = {
+  sky: { light: ['#ffffff', '#141414', '#2480b0', '#f4f4f4'], dark: ['#0b0d10', '#1d2126', '#3d9bd0', '#181c21'] },
   violet: { light: ['#f5f5fb', 'linear-gradient(135deg, #6d5dfc, #9a4fe6 55%, #c04bd8)', '#6d5dfc', '#ffffff'], dark: ['#0c0c16', 'linear-gradient(135deg, #6d5dfc, #9a4fe6 55%, #c04bd8)', '#8b7dff', '#15151f'] },
   graphite: { light: ['#f4f4f5', '#232326', '#18181b', '#ffffff'], dark: ['#0b0b0c', '#323237', '#e4e4e7', '#161618'] },
   navy: { light: ['#f3f5f9', '#123063', '#1f4fb8', '#ffffff'], dark: ['#0a1020', '#1c3a70', '#82a8f5', '#111a2e'] },

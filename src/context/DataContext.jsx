@@ -12,7 +12,9 @@ import { useAuth } from './AuthContext'
 
 const DataCtx = createContext(null)
 
-const STATE_KEY = { expenses: 'expenses', incomes: 'incomes', loans: 'loans', categories: 'categories' }
+const STATE_KEY = { expenses: 'expenses', incomes: 'incomes', loans: 'loans', categories: 'categories', goals: 'goals', goal_contributions: 'goal_contributions' }
+const EMPTY = { categories: [], expenses: [], incomes: [], loans: [], goals: [], goal_contributions: [], features: { goals: false, paymentMethods: false } }
+const NEW_COLS = ['payment_method', 'note'] // added by the redesign database update
 const DATE_COL = { expenses: 'spent_on', incomes: 'received_on', loans: 'due_on' }
 
 export function DataProvider({ children }) {
@@ -25,7 +27,7 @@ export function DataProvider({ children }) {
   const [pending, setPending] = useState(0) // changes saved on this device, waiting to sync
   const [syncing, setSyncing] = useState(false)
   const inflight = useRef(null) // the queued change being sent right now
-  const [data, setData] = useState({ categories: [], expenses: [], incomes: [], loans: [] })
+  const [data, setData] = useState(EMPTY)
   const [loading, setLoading] = useState(true)
   const [month, setMonthState] = useState(monthKey())
   const [monthDir, setMonthDir] = useState(1) // for slide animations: 1 = forward, -1 = back
@@ -185,10 +187,10 @@ export function DataProvider({ children }) {
     let cancelled = false
     const cached = offlineOk ? readCache(userId) : null
     if (cached) {
-      setData(applyOutbox(cached, readOutbox(userId)))
+      setData(applyOutbox({ ...EMPTY, ...cached }, readOutbox(userId)))
       setLoading(false)
     } else {
-      setData({ categories: [], expenses: [], incomes: [], loans: [] })
+      setData(EMPTY)
       setLoading(true)
     }
     if (offlineOk) setPending(readOutbox(userId).length)
@@ -236,6 +238,8 @@ export function DataProvider({ children }) {
 
   const sortRows = (table, rows) => {
     if (table === 'categories') return [...rows].sort((a, b) => a.sort_order - b.sort_order)
+    if (table === 'goals') return [...rows].sort((a, b) => (a.created_at || '').localeCompare(b.created_at || ''))
+    if (table === 'goal_contributions') return [...rows].sort((a, b) => (b.added_on || '').localeCompare(a.added_on || '') || (b.created_at || '').localeCompare(a.created_at || ''))
     const col = DATE_COL[table]
     return [...rows].sort((a, b) => (b[col] || '').localeCompare(a[col] || '') || (b.created_at || '').localeCompare(a.created_at || ''))
   }
@@ -285,6 +289,8 @@ export function DataProvider({ children }) {
     async (table, row) => {
       const key = STATE_KEY[table]
       const { id, ...rest } = withMonth(table, row)
+      // Before the database update has been run, don't send the new columns (they'd be rejected).
+      if (!dataRef.current.features?.paymentMethods) for (const c of NEW_COLS) delete rest[c]
       const newRowId = id ? null : newId() // our own id: a retried add can never create a duplicate
       writes.current++
       let saved
@@ -340,6 +346,7 @@ export function DataProvider({ children }) {
         const next = { ...d, [key]: d[key].filter((r) => r.id !== id) }
         // Deleting a category cascades to its expenses in the DB – mirror that locally.
         if (table === 'categories') next.expenses = d.expenses.filter((e) => e.category_id !== id)
+        if (table === 'goals') next.goal_contributions = d.goal_contributions.filter((c) => c.goal_id !== id)
         return next
       })
     },

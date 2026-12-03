@@ -85,6 +85,7 @@ export function enqueue(ops, op, inflight = null) {
   let rest = next.filter((o) => !same(o))
   // A category's expenses go with it (the database cascades) – drop their queued changes too.
   if (op.table === 'categories') rest = rest.filter((o) => !(o.table === 'expenses' && o.row?.category_id === op.id && o.op === 'insert'))
+  if (op.table === 'goals') rest = rest.filter((o) => !(o.table === 'goal_contributions' && o.row?.goal_id === op.id && o.op === 'insert'))
   return hadInsert ? rest : [...rest, op]
 }
 
@@ -103,6 +104,7 @@ export function applyOutbox(data, ops) {
     } else {
       out[o.table] = rows.filter((r) => r.id !== o.id)
       if (o.table === 'categories') out.expenses = (out.expenses || []).filter((e) => e.category_id !== o.id)
+      if (o.table === 'goals') out.goal_contributions = (out.goal_contributions || []).filter((c) => c.goal_id !== o.id)
     }
   }
   for (const t of Object.keys(DATE_COL)) {

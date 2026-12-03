@@ -1,0 +1,193 @@
+import { AnimatePresence, motion } from 'framer-motion'
+import { ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, Eye, EyeOff, HandCoins, Inbox, PieChart, ScanLine, Target, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import Logo from '../components/Logo'
+import Tick from '../components/Tick'
+import TxRow from '../components/TxRow'
+import useSwipe from '../components/useSwipe'
+import { useData } from '../context/DataContext'
+import { monthLabel, money, monthKey } from '../lib/format'
+import { delta, spendingPeriod, transactions } from '../lib/insights'
+import { buildNotifications, unreadCount, useReadIds } from '../lib/notify'
+import { writePref } from '../lib/storage'
+import useUserName from '../lib/useUserName'
+import { InkCard } from '../ui/InkCard'
+import Money, { HIDE_KEY, useHidden } from '../ui/Money'
+import { Empty, MonthPill, RoundBtn, Screen, TopBar, rise } from '../ui/kit'
+
+function greeting() {
+  const h = new Date().getHours()
+  return h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening'
+}
+
+function SpendingCard({ expenses }) {
+  const [period, setPeriod] = useState('week')
+  const [menu, setMenu] = useState(false)
+  const s = useMemo(() => spendingPeriod(expenses, period), [expenses, period])
+  const d = delta(s.total, s.prev)
+  const max = Math.max(...s.bars.map((b) => b.value), 1)
+  return (
+    <motion.section className="card spend-card" {...rise(2)}>
+      <div className="card-head">
+        <h2>Spending</h2>
+        <div className="dropdown">
+          <button type="button" className="pill-select" onClick={() => setMenu((m) => !m)} aria-expanded={menu}>
+            {period === 'week' ? 'This Week' : 'This Month'} <ChevronDown size={15} />
+            <Tick />
+          </button>
+          <AnimatePresence>
+            {menu && (
+              <motion.div className="dropdown-menu" initial={{ opacity: 0, y: -6, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -6, scale: 0.96 }}>
+                {[
+                  ['week', 'This Week'],
+                  ['month', 'This Month'],
+                ].map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    className={period === v ? 'on' : ''}
+                    onClick={() => {
+                      setPeriod(v)
+                      setMenu(false)
+                    }}
+                  >
+                    {l}
+                    <Tick />
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+      <div className="spend-body">
+        <div className="spend-left">
+          <Money value={s.total} count className="money-lg" />
+          {d !== null ? (
+            <span className={`delta-pill ${d <= 0 ? 'good' : 'bad'}`}>
+              {d <= 0 ? <TrendingDown size={15} /> : <TrendingUp size={15} />}
+              {Math.abs(Math.round(d * 100))}% {d <= 0 ? 'less' : 'more'} than {s.prevLabel}
+            </span>
+          ) : (
+            <span className="delta-pill neutral">Nothing to compare yet</span>
+          )}
+        </div>
+        <div className="mini-bars" aria-label={`Spending by ${period === 'week' ? 'day' : 'week'}`}>
+          {s.bars.map((b, i) => (
+            <div key={i} className={`mini-bar ${b.current ? 'current' : ''} ${b.future ? 'future' : ''}`} title={`${b.label}: ${money(b.value)}`}>
+              <motion.span initial={{ height: 0 }} animate={{ height: `${Math.max(8, (b.value / max) * 100)}%` }} transition={{ delay: 0.15 + i * 0.04, type: 'spring', stiffness: 200, damping: 22 }} />
+              <small>{b.label}</small>
+            </div>
+          ))}
+        </div>
+      </div>
+    </motion.section>
+  )
+}
+
+export default function Home() {
+  const data = useData()
+  const { summary, month, stepMonth, isCurrentMonth, categories, expenses, loans, busy } = data
+  const navigate = useNavigate()
+  const name = useUserName()
+  const hidden = useHidden()
+  const read = useReadIds()
+  const unread = useMemo(() => unreadCount(buildNotifications(data), read), [data, read])
+  const swipe = useSwipe({ onLeft: () => !isCurrentMonth && stepMonth(1), onRight: () => stepMonth(-1) })
+  const catById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories])
+
+  const recent = useMemo(() => transactions({ expenses: summary.expenses, incomes: summary.incomes }).slice(0, 6), [summary.expenses, summary.incomes])
+  const bills = loans.filter((l) => l.status === 'pending').slice(0, 2).map((l) => ({ ...l, _type: 'loans' }))
+
+  const toggleHidden = () => {
+    writePref(HIDE_KEY, !hidden)
+    window.dispatchEvent(new Event('hw:hide-amounts'))
+  }
+
+  return (
+    <Screen variant="sky">
+      <TopBar
+        left={<Logo size={34} className="logo-on-sky" />}
+        right={
+          <>
+            <RoundBtn icon={ScanLine} label="Scan receipt" onClick={() => navigate('/scan')} className="glass" />
+            <RoundBtn icon={Bell} label={unread ? `Notifications, ${unread} unread` : 'Notifications'} badge={unread} onClick={() => navigate('/notifications')} className="glass" />
+          </>
+        }
+      />
+      <div className="hello-row">
+        <p className="hello">
+          {greeting()}, <strong>{name.split(' ')[0]}</strong>
+        </p>
+        <MonthPill label={monthLabel(month, 'short')} onPrev={() => stepMonth(-1)} onNext={() => stepMonth(1)} nextDisabled={isCurrentMonth} />
+      </div>
+
+      <div {...swipe}>
+        <InkCard
+          icon={Wallet}
+          label={isCurrentMonth ? 'Available Balance' : `Balance · ${monthLabel(month)}`}
+          value={busy ? 0 : summary.balance}
+          pill={summary.income ? `${money(summary.income)} income ${month === monthKey() ? 'this month' : `in ${monthLabel(month, 'name')}`}` : 'No income added yet'}
+          pillTone={summary.income ? 'pos' : 'muted'}
+          tiles={[
+            { icon: ArrowDownLeft, label: 'Income', value: summary.income, tone: 'income', onClick: () => navigate('/transactions?type=incomes') },
+            { icon: ArrowUpRight, label: 'Expenses', value: summary.spent, tone: 'expense', onClick: () => navigate('/transactions?type=expenses') },
+          ]}
+        >
+          <button type="button" className="eye-btn" onClick={toggleHidden} aria-label={hidden ? 'Show amounts' : 'Hide amounts'}>
+            {hidden ? <EyeOff size={22} /> : <Eye size={22} />}
+            <Tick />
+          </button>
+        </InkCard>
+      </div>
+
+      <motion.nav className="quick" aria-label="Shortcuts" {...rise(1)}>
+        {[
+          ['Budgets', PieChart, '/budgets'],
+          ['Goals', Target, '/goals'],
+          ['Loans', HandCoins, '/loans'],
+          ['Scan', ScanLine, '/scan'],
+        ].map(([label, Icon, to]) => (
+          <button key={to} type="button" className="quick-btn" onClick={() => navigate(to)}>
+            <span className="quick-icon">
+              <Icon size={20} strokeWidth={1.8} />
+            </span>
+            <small>{label}</small>
+            <Tick />
+          </button>
+        ))}
+      </motion.nav>
+
+      <SpendingCard expenses={expenses} />
+
+      <motion.section className="card" {...rise(3)}>
+        <div className="card-head">
+          <h2>Transactions</h2>
+          <button type="button" className="link-btn" onClick={() => navigate('/transactions')}>
+            See all <ArrowUpRight size={15} />
+            <Tick />
+          </button>
+        </div>
+        {busy ? (
+          <div className="rows-skeleton">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="bone row-bone" />
+            ))}
+          </div>
+        ) : recent.length || bills.length ? (
+          <ul className="tx-list">
+            {bills.map((l) => (
+              <TxRow key={l.id} row={l} sub={`${l.payment_method || 'Loan'} · ${l.due_on < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Due now'}`} />
+            ))}
+            {recent.map((r) => (
+              <TxRow key={`${r._type}-${r.id}`} row={r} cat={catById[r.category_id]} />
+            ))}
+          </ul>
+        ) : (
+          <Empty icon={Inbox} title={`Nothing in ${monthLabel(month)} yet`} text="Tap + to add your first income or expense." />
+        )}
+      </motion.section>
+    </Screen>
+  )
+}
