@@ -6,6 +6,7 @@ import CategorySheet from '../components/CategorySheet'
 import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
 import HapticsTest from '../components/HapticsTest'
+import SoundLab from '../components/SoundLab'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
@@ -92,6 +93,7 @@ export default function Settings() {
               label="Sounds"
             />
           </div>
+          {sound && <SoundLab />}
           <div className="settings-row static">
             <span className="grow">
               <strong>Deduct paid loans from balance</strong>
