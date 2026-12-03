@@ -134,7 +134,7 @@ export default function Layout() {
               {({ isActive }) => (
                 <>
                   {isActive && <motion.span layoutId="tab-active" className="tab-active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
-                  <motion.span className="tab-icon" animate={{ y: isActive ? -1 : 0, scale: isActive ? 1.08 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
+                  <motion.span className="tab-icon" animate={{ scale: isActive ? 1.08 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
                     <item.Icon size={21} />
                   </motion.span>
                   <span>{item.label}</span>

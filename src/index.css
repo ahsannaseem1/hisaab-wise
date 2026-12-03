@@ -3208,3 +3208,58 @@ button:disabled,
 .guest-note {
   padding: 4px 12px 10px;
 }
+
+/* ── Tab bar: the active capsule wraps icon + label with even padding ── */
+.tabbar {
+  align-items: stretch; /* tabs fill the bar's height, so the capsule has room */
+}
+.tab {
+  gap: 2px;
+  padding: 0 4px;
+  min-width: 0;
+}
+.tab > span:last-child {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tab-active {
+  inset: 4px 1px; /* breathing room on every side */
+}
+.tab-add-slot {
+  align-self: center;
+}
+@media (max-width: 360px) {
+  .tab {
+    font-size: 0.64rem;
+    letter-spacing: -0.02em;
+    padding: 0 2px;
+  }
+}
+:root {
+  --tabbar-h: 72px; /* a little taller so the active capsule has room */
+}
+
+/* Tap-through haptics: temporary invisible label placed over the touched button */
+.haptic-shield {
+  position: fixed;
+  z-index: 2147483000;
+  -webkit-tap-highlight-color: transparent;
+}
+.haptic-sw-visible {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  opacity: 0.01;
+  pointer-events: none;
+}
+.haptic-sw-hidden {
+  display: none;
+}
+.haptics-methods li.is-new {
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 35%, transparent);
+}
