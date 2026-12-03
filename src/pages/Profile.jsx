@@ -3,6 +3,7 @@ import { Bell, ChevronRight, CircleHelp, Coins, CreditCard, FileSpreadsheet, Han
 import { createElement, useMemo } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { toast } from 'sonner'
+import { CURRENCIES } from '../components/CurrencyPicker'
 import Tick from '../components/Tick'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
@@ -83,7 +84,7 @@ export default function Profile() {
           disabled={refreshing}
           onClick={() => (isGuest ? toast('Sync is turned off in the demo', { description: 'Guest data stays in this tab and is never saved.' }) : refresh())}
         />
-        <Row icon={Coins} label="Currency" value={getCurrency()} onClick={() => go('currency')} />
+        <Row icon={Coins} label="Currency" value={`${CURRENCIES.find((c) => c.symbol === getCurrency())?.flag || '💱'} ${getCurrency()}`} onClick={() => go('currency')} />
       </motion.section>
 
       <motion.section className="menu-group" {...rise(3)}>

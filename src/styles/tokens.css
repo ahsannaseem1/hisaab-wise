@@ -76,8 +76,8 @@
   --warning: var(--warn);
   --radius: var(--r-card);
   --radius-sm: var(--r-tile);
-  --logo-1: #3a9bd0;
-  --logo-2: #1f6e9b;
+  --logo-1: #4aaee3;
+  --logo-2: #1a5f8c;
 }
 
 :root[data-theme='dark'] {

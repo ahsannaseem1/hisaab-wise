@@ -1107,3 +1107,81 @@
   font-size: 0.74rem;
   color: rgba(255, 255, 255, 0.55);
 }
+
+/* ═══════════════ Currency picker ═══════════════ */
+.cur-select,
+.cur-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+}
+.cur-select {
+  min-height: 64px;
+  padding: 0 18px 0 12px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm), 0 0 0 1px var(--hairline);
+}
+.cur-flag {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  font-size: 1.6rem;
+  line-height: 1;
+  background: var(--surface-2);
+}
+.cur-select strong,
+.cur-row strong {
+  display: block;
+  font-weight: 500;
+}
+.cur-select small,
+.cur-row small {
+  display: block;
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.cur-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cur-list {
+  display: flex;
+  flex-direction: column;
+}
+.cur-row {
+  min-height: 62px;
+  padding: 0 6px;
+  border-radius: 16px;
+}
+.cur-row + .cur-row {
+  border-top: 1px solid var(--hairline);
+}
+.cur-row.on {
+  background: var(--primary-soft);
+}
+.cur-symbol {
+  min-width: 46px;
+  padding: 4px 10px;
+  border-radius: 99px;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--primary);
+  background: var(--primary-soft);
+}
+.cur-check {
+  color: var(--primary);
+  flex-shrink: 0;
+}
+.cur-check-space {
+  width: 18px;
+  flex-shrink: 0;
+}

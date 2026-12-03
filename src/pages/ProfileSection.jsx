@@ -4,6 +4,7 @@ import { Suspense, createElement, lazy, useMemo, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import CategorySheet from '../components/CategorySheet'
+import CurrencyPicker from '../components/CurrencyPicker'
 import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
 import SoundLab from '../components/SoundLab'
@@ -19,7 +20,6 @@ import { money } from '../lib/format'
 import { PAY_ICONS, allMethods, payIcon, resetMethods, saveMethods } from '../lib/payments'
 import { setSoundsOn, sounds, soundsOn } from '../lib/sound'
 import { readPref, writePref } from '../lib/storage'
-import { checkCurrency } from '../lib/validate'
 import { NOTIF_KINDS, notifSettings, saveNotifSettings } from '../lib/notify'
 import { BackBtn, IconTile, Screen, Segmented, TopBar } from '../ui/kit'
 
@@ -384,32 +384,19 @@ function ImportSec() {
 }
 
 function Currency() {
-  const { currency: saved, setCurrency: saveCurrency, deductLoans, setDeductLoans } = useData()
-  const [cur, setCur] = useState(saved)
+  const { currency, setCurrency, deductLoans, setDeductLoans } = useData()
   return (
     <section className="card prefs-card">
       <div className="field">
-        <label htmlFor="cur">Currency symbol</label>
-        <input
-          id="cur"
-          className="input"
-          value={cur}
-          maxLength={5}
-          onChange={(e) => setCur(e.target.value)}
-          onBlur={() => {
-            const bad = checkCurrency(cur)
-            if (bad) {
-              toast.error(bad)
-              return setCur(saved)
-            }
-            const v = cur.trim() || 'Rs'
-            setCur(v)
-            saveCurrency(v)
+        <label>Currency</label>
+        <CurrencyPicker
+          value={currency}
+          onChange={(v) => {
+            setCurrency(v)
             toast.success(`Amounts now show as ${v} 1,000`)
           }}
-          aria-label="Currency symbol"
         />
-        <p className="hint">Pakistani Rupees show as “Rs”. Only the symbol changes, not the amounts.</p>
+        <p className="hint">Only the symbol changes, not the amounts.</p>
       </div>
       <SwitchRow title="Deduct paid loans from balance" text="Balance = income − expenses − paid loans" checked={deductLoans} onChange={setDeductLoans} />
     </section>
