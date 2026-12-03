@@ -296,7 +296,7 @@ export function answer(question, data, { name = '' } = {}) {
   const q = question.toLowerCase().trim()
   const cats = data.categories || []
   const mentioned = cats.find((c) => new RegExp(`\\b${c.name.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(q))
-  if (/^(hi|hello|hey|salam|assalam|aoa|help|what can you do)\b/.test(q)) return helpAnswer(name)
+  if (/^(hi|hello|hey|salam|assalam|aoa)\b|^help\W*$|what can you (do|help)/.test(q)) return helpAnswer(name)
   if (/(spend|spent) less on|cut (down )?on|reduce/.test(q) && mentioned) return saveAnswer(data, name, mentioned)
   if (/create (a )?budget|set (a |up )?budget|suggest (a )?budget|make (a )?budget/.test(q)) return createBudgetAnswer(data)
   if (/budget/.test(q)) return budgetStatusAnswer(data)

@@ -34,11 +34,13 @@ const ss = {
 export const isGuest = () => ss.get(FLAG) === '1'
 export function startGuest() {
   ss.set(FLAG, '1')
-  ss.del(KEY) // fresh sample data every time
+  ss.del(KEY) // (older versions kept data here)
+  memory = null // fresh sample data every time
 }
 export function endGuest() {
   ss.del(FLAG)
   ss.del(KEY)
+  memory = null
 }
 
 // ── Sample data: 6 months ending this month, never in the future ──
@@ -146,23 +148,16 @@ function sampleData() {
   }
 }
 
-// ── Storage ──
+// ── Storage: in memory only. A reload or Exit brings back the original sample data, and nothing is
+//    written to localStorage / sessionStorage / IndexedDB (only the "I'm a guest" flag, so a reload
+//    stays in the demo). ──
+let memory = null
 function read() {
-  const raw = ss.get(KEY)
-  if (raw) {
-    try {
-      const d = JSON.parse(raw)
-      if (d.goals && d.goal_contributions && d.features) return d
-    } catch {
-      /* fall through to fresh data */
-    }
-  }
-  const data = sampleData()
-  write(data)
-  return data
+  if (!memory) memory = sampleData()
+  return memory
 }
 function write(data) {
-  ss.set(KEY, JSON.stringify(data))
+  memory = data
 }
 const clone = (x) => JSON.parse(JSON.stringify(x))
 const tick = () => new Promise((r) => setTimeout(r, 120)) // feels like a network round-trip
