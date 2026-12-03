@@ -60,8 +60,9 @@ export default function Login() {
     let alive = true
     let renew
     const PKC = window.PublicKeyCredential
-    Promise.resolve(PKC?.isConditionalMediationAvailable?.() ?? false)
-      .catch(() => false)
+    // only on devices with Face ID / fingerprint (no network calls anywhere else)
+    Promise.all([biometricAvailable(), Promise.resolve(PKC?.isConditionalMediationAvailable?.() ?? false).catch(() => false)])
+      .then(([hasBio, cond]) => hasBio && cond)
       .then((ok) => {
         if (!alive || !ok) return
         setAutofill(true)
