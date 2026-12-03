@@ -7,3 +7,11 @@ try {
 } catch {
   /* storage blocked – fall back to CSS default */
 }
+
+// Installed Android app: show the iPhone-style launch screen (public/boot.css) until the app is ready.
+try {
+  if (/Android/i.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches)
+    document.documentElement.classList.add('android-app')
+} catch {
+  /* ignore */
+}

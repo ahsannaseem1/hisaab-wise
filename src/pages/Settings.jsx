@@ -1,11 +1,10 @@
 import { motion } from 'framer-motion'
-import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun, Volume2, VolumeX } from 'lucide-react'
+import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun, Vibrate, VolumeX, Volume2 } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 import CategoryIcon from '../components/CategoryIcon'
 import CategorySheet from '../components/CategorySheet'
 import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
-import HapticsTest from '../components/HapticsTest'
 import SoundLab from '../components/SoundLab'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
@@ -14,6 +13,7 @@ import { displayName, prettyName } from '../lib/auth'
 import { money } from '../lib/format'
 import { checkCurrency } from '../lib/validate'
 import { setSoundsOn, sounds, soundsOn } from '../lib/sound'
+import { hapticsOn, setHapticsOn } from '../lib/haptics'
 import { toast } from 'sonner'
 import Tick from '../components/Tick'
 
@@ -30,13 +30,14 @@ function Switch({ checked, onChange, label }) {
 }
 
 export default function Settings() {
-  const { categories, deductLoans, setDeductLoans, refresh, refreshing, currency: savedCurrency, setCurrency: saveCurrency } = useData()
+  const { categories, deductLoans, setDeductLoans, refresh, refreshing, pending, currency: savedCurrency, setCurrency: saveCurrency } = useData()
   const { theme, toggle } = useTheme()
   const { user, signOut, isGuest } = useAuth()
   const [catSheet, setCatSheet] = useState({ open: false, category: null })
   const [importOpen, setImportOpen] = useState(false)
   const [currency, setCurrency] = useState(savedCurrency)
   const [sound, setSound] = useState(soundsOn)
+  const [buzz, setBuzz] = useState(hapticsOn)
 
   return (
     <div className="page settings">
@@ -123,7 +124,21 @@ export default function Settings() {
               aria-label="Currency symbol"
             />
           </div>
-          <HapticsTest />
+          <div className="settings-row static">
+            <Vibrate size={20} />
+            <span className="grow">
+              <strong>Haptics</strong>
+              <small className="muted">A light tap you can feel on every button.</small>
+            </span>
+            <Switch
+              checked={buzz}
+              onChange={(v) => {
+                setHapticsOn(v)
+                setBuzz(v)
+              }}
+              label="Haptics"
+            />
+          </div>
         </div>
       </motion.section>
 
@@ -143,7 +158,7 @@ export default function Settings() {
             <RefreshCw size={20} className={refreshing ? 'spin' : ''} />
             <span className="grow">
               <strong>Sync now</strong>
-              <small className="muted">Reload the latest data from the cloud</small>
+              <small className="muted">{pending ? `${pending} change${pending > 1 ? 's' : ''} waiting to sync` : 'Reload the latest data from the cloud'}</small>
             </span>
             <Tick />
           </button>
@@ -168,7 +183,13 @@ export default function Settings() {
               {!isGuest && <small className="muted">Username: {displayName(user?.email)}</small>}
             </span>
           </div>
-          <button className="settings-row danger" onClick={signOut}>
+          <button
+            className="settings-row danger"
+            onClick={() => {
+              if (pending && !window.confirm(`${pending} change${pending > 1 ? 's' : ''} made offline ${pending > 1 ? 'have' : 'has'} not synced yet. They stay on this phone and sync the next time you sign in here. Sign out anyway?`)) return
+              signOut()
+            }}
+          >
             <LogOut size={20} />
             <span className="grow">
               <strong>{isGuest ? 'Exit guest mode' : 'Sign out'}</strong>

@@ -6,21 +6,20 @@
 // contains an invisible <label for="haptic-sw"> (components/Tick.jsx): your tap lands on it, flips
 // the one hidden switch (tick), and the click carries on to the button. Nothing is added or moved
 // when you touch the screen – iOS holds back taps on pages that change under the finger.
-//   Method 5 (default): the switch is display:none.   Method 4: the switch is rendered but invisible.
+//   The switch is display:none; when haptics are turned off it is disabled, so the labels do nothing.
 
-import { readPref } from './storage'
+import { readPref, writePref } from './storage'
 
-export const HAPTIC_METHODS = {
-  tapHidden: 'Method 5 · hidden switch (default)',
-  tap: 'Method 4 · invisible switch',
+// On/off is a personal setting (follows the signed-in person). The tick always uses the hidden
+// switch (the former "Method 5", the one that worked best on iPhone).
+export const HAPTICS_KEY = 'pl:haptics'
+export const hapticsOn = () => readPref(HAPTICS_KEY, true) !== false
+export function setHapticsOn(on) {
+  writePref(HAPTICS_KEY, on)
+  ensureSwitch()
 }
-export const METHOD_KEY = 'pl:hapticMethod3' // v3: the built-in label design
-export const currentMethod = () => {
-  const m = readPref(METHOD_KEY, 'tapHidden')
-  return HAPTIC_METHODS[m] ? m : 'tapHidden'
-}
 
-/** The one shared switch every <Tick/> label points at; its style depends on the method. */
+/** The one shared switch every <Tick/> label points at. Disabled = haptics off (labels do nothing). */
 export function ensureSwitch() {
   let sw = document.getElementById('haptic-sw')
   if (!sw) {
@@ -30,14 +29,16 @@ export function ensureSwitch() {
     sw.id = 'haptic-sw'
     sw.tabIndex = -1
     sw.setAttribute('aria-hidden', 'true')
+    sw.className = 'haptic-sw-hidden'
     document.body.appendChild(sw)
   }
-  sw.className = currentMethod() === 'tap' ? 'haptic-sw-visible' : 'haptic-sw-hidden'
+  sw.disabled = !hapticsOn()
   return sw
 }
 
 /** Tick from code (swipes, celebrations): works on Android; on iPhone taps already tick. */
 export function haptic(pattern = 8) {
+  if (!hapticsOn()) return
   try {
     if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern)
   } catch {
@@ -47,9 +48,11 @@ export function haptic(pattern = 8) {
 
 let installed = false
 export function installHaptics() {
-  ensureSwitch() // also re-applies the style after the user picks a method
+  ensureSwitch()
   if (installed) return
   installed = true
+  // another person signed in (or their settings arrived from the account): re-apply on/off
+  window.addEventListener('hw:prefs', ensureSwitch)
   document.addEventListener('click', (e) => {
     const t = e.target
     if (!(t instanceof Element)) return

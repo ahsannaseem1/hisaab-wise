@@ -7,6 +7,7 @@ import { RefreshPill } from './BrandLoader'
 import { Avatar } from './Greeting'
 import AddMenu from './AddMenu'
 import GuestBanner from './GuestBanner'
+import SyncBanner from './SyncBanner'
 import PasskeyOffer from './PasskeyOffer'
 import { useEntrySheet } from './EntrySheet'
 import { useData } from '../context/DataContext'
@@ -132,6 +133,7 @@ export default function Layout() {
 
       <main className="main">
         <GuestBanner />
+        <SyncBanner />
         {/* New page appears at once with a quick fade-up. No exit animation to wait for: waiting on
             the old page (e.g. Insights still loading) could leave the screen blank after a fast tap. */}
         <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>

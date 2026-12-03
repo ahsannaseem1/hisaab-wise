@@ -5,7 +5,7 @@
 import { clearUserPrefs, deviceValue, isUserPref, onUserPrefChange, setPrefUser, userPrefsSnapshot, writePref } from './storage'
 import { supabase } from './supabase'
 
-const PERSONAL = ['pl:theme', 'pl:currency', 'pl:deductLoans', 'pl:sounds', 'pl:sound:tap', 'pl:sound:toggle', 'pl:sound:income', 'pl:sound:expense', 'pl:sound:remove', 'pl:sound:success']
+const PERSONAL = ['pl:theme', 'pl:currency', 'pl:deductLoans', 'pl:sounds', 'pl:haptics', 'pl:sound:tap', 'pl:sound:toggle', 'pl:sound:income', 'pl:sound:expense', 'pl:sound:remove', 'pl:sound:success']
 export const PREFS_EVENT = 'hw:prefs' // fired after a user's settings are loaded, so the UI re-reads them
 
 let pushTimer = null

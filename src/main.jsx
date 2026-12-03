@@ -13,3 +13,15 @@ createRoot(document.getElementById('root')).render(
     <App />
   </StrictMode>,
 )
+
+// Android launch screen (index.html #boot): fade out once the app has drawn its first screen.
+const boot = document.getElementById('boot')
+if (boot) {
+  const started = performance.now()
+  requestAnimationFrame(() =>
+    setTimeout(() => {
+      boot.classList.add('out')
+      setTimeout(() => boot.remove(), 400)
+    }, Math.max(0, 650 - (performance.now() - started))),
+  )
+}

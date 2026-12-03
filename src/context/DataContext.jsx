@@ -4,6 +4,8 @@ import * as api from '../lib/api'
 import { getCurrency, monthKey, money, shiftMonth } from '../lib/format'
 import { DEFAULT_CATEGORIES } from '../lib/palette'
 import { readPref, writePref } from '../lib/storage'
+import { applyOutbox, enqueue, isNetworkError, isPermanent, newId, readCache, readOutbox, writeCache, writeOutbox } from '../lib/offline'
+import { supabase } from '../lib/supabase'
 import { PREFS_EVENT } from '../lib/userPrefs'
 import { budgetState, summarize } from '../lib/stats'
 import { useAuth } from './AuthContext'
@@ -14,8 +16,15 @@ const STATE_KEY = { expenses: 'expenses', incomes: 'incomes', loans: 'loans', ca
 const DATE_COL = { expenses: 'spent_on', incomes: 'received_on', loans: 'due_on' }
 
 export function DataProvider({ children }) {
-  const { user } = useAuth()
+  const { user, isGuest } = useAuth()
   const userId = user?.id // the session object changes on every token refresh – the id doesn't
+  const offlineOk = Boolean(userId) && !isGuest // guests never touch the database
+  const uidRef = useRef(null)
+  uidRef.current = offlineOk ? userId : null
+  const [online, setOnline] = useState(() => navigator.onLine !== false)
+  const [pending, setPending] = useState(0) // changes saved on this device, waiting to sync
+  const [syncing, setSyncing] = useState(false)
+  const inflight = useRef(null) // the queued change being sent right now
   const [data, setData] = useState({ categories: [], expenses: [], incomes: [], loans: [] })
   const [loading, setLoading] = useState(true)
   const [month, setMonthState] = useState(monthKey())
@@ -74,15 +83,79 @@ export function DataProvider({ children }) {
     return api.loadAll()
   }, [])
 
+  // ── Offline outbox ────────────────────────────────────────────────────────────────────────
+  const queue = useCallback((op) => {
+    const uid = uidRef.current
+    const ops = enqueue(readOutbox(uid), { ...op, qid: newId() }, inflight.current)
+    writeOutbox(uid, ops)
+    setPending(ops.length)
+  }, [])
+
+  // Send queued changes, oldest first. Stops at the first network problem (tries again later).
+  const flushing = useRef(null)
+  const flush = useCallback(() => {
+    const uid = uidRef.current
+    if (!uid) return Promise.resolve(0)
+    if (flushing.current) return flushing.current
+    flushing.current = (async () => {
+      let ops = readOutbox(uid)
+      setPending(ops.length)
+      if (!ops.length || navigator.onLine === false) return 0
+      const { data } = await supabase.auth.getSession().catch(() => ({ data: {} }))
+      if (!data?.session) return 0 // not signed in again yet (token refresh) – keep everything
+      setSyncing(true)
+      let sent = 0
+      const rejected = []
+      try {
+        while (ops.length && uidRef.current === uid) {
+          const op = ops[0]
+          inflight.current = op
+          try {
+            await api.syncOp(op)
+            sent++
+          } catch (e) {
+            if (!isPermanent(e)) break // offline / server busy / signed out: keep it for later
+            rejected.push(op)
+          } finally {
+            inflight.current = null
+          }
+          // Re-read: new changes may have been queued (or merged into this one) meanwhile.
+          ops = readOutbox(uid).filter((o) => o.qid !== op.qid)
+          writeOutbox(uid, ops)
+          setPending(ops.length)
+        }
+      } finally {
+        setSyncing(false)
+      }
+      if (rejected.length)
+        toast.error(`${rejected.length} offline change${rejected.length > 1 ? 's' : ''} couldn't be saved`, {
+          description: 'The server rejected it (for example a category with the same name already exists).',
+        })
+      if (sent && !ops.length) toast.success('All changes synced', { description: `${sent} change${sent > 1 ? 's' : ''} made offline are now saved.` })
+      return sent
+    })().finally(() => {
+      flushing.current = null
+    })
+    return flushing.current
+  }, [])
+
+  // Sync queued changes, then fetch the latest from the server (with queued changes shown on top).
+  const pull = useCallback(async () => {
+    await flush()
+    const next = await load()
+    const uid = uidRef.current
+    return uid ? applyOutbox(next, readOutbox(uid)) : next
+  }, [flush, load])
+
   const reload = useCallback(async () => {
     try {
-      setData(await load())
+      setData(await pull())
     } catch (e) {
-      toast.error('Could not load your data', { description: e.message })
+      if (!isNetworkError(e)) toast.error('Could not load your data', { description: e.message })
     } finally {
       setLoading(false)
     }
-  }, [load])
+  }, [pull])
 
   // Visible refresh (Overview tap, pull-to-refresh, "Sync now"): pages show skeletons + a loader pill.
   const [refreshing, setRefreshing] = useState(false)
@@ -93,9 +166,10 @@ export function DataProvider({ children }) {
     setRefreshing(true)
     const started = Date.now()
     try {
-      setData(await load())
+      setData(await pull())
     } catch (e) {
-      toast.error('Could not refresh', { description: e.message })
+      if (isNetworkError(e)) toast("You're offline", { description: 'Showing what’s saved on this phone. Changes sync when you’re back online.' })
+      else toast.error('Could not refresh', { description: e.message })
     } finally {
       // Keep the loader up long enough to read as a refresh, not a flicker.
       setTimeout(() => {
@@ -103,19 +177,62 @@ export function DataProvider({ children }) {
         refreshingRef.current = false
       }, Math.max(0, 700 - (Date.now() - started)))
     }
-  }, [load])
+  }, [pull])
 
+  // First load: show this user's saved copy at once (works offline), then fetch fresh data.
   useEffect(() => {
     if (!userId) return
     let cancelled = false
-    load()
+    const cached = offlineOk ? readCache(userId) : null
+    if (cached) {
+      setData(applyOutbox(cached, readOutbox(userId)))
+      setLoading(false)
+    } else {
+      setData({ categories: [], expenses: [], incomes: [], loans: [] })
+      setLoading(true)
+    }
+    if (offlineOk) setPending(readOutbox(userId).length)
+    pull()
       .then((next) => !cancelled && setData(next))
-      .catch((e) => !cancelled && toast.error('Could not load your data', { description: e.message }))
+      .catch((e) => {
+        if (cancelled) return
+        if (!isNetworkError(e)) toast.error('Could not load your data', { description: e.message })
+        else if (!cached) toast.error("You're offline", { description: 'Connect to the internet once to load your data on this device.' })
+      })
       .finally(() => !cancelled && setLoading(false))
     return () => {
       cancelled = true
     }
-  }, [userId, load])
+  }, [userId, offlineOk, pull])
+
+  // Keep the saved copy up to date (debounced – writing on every keystroke-sized change is wasteful).
+  useEffect(() => {
+    if (!offlineOk || loading) return
+    const t = setTimeout(() => writeCache(userId, data), 400)
+    return () => clearTimeout(t)
+  }, [data, offlineOk, loading, userId])
+
+  // Back online / app reopened / every 15 s while something is waiting: sync.
+  useEffect(() => {
+    if (!offlineOk) return
+    const goOnline = () => {
+      setOnline(true)
+      // the session token may need a refresh first; give the network a moment to settle
+      setTimeout(() => reload(), 800)
+    }
+    const goOffline = () => setOnline(false)
+    const onShow = () => document.visibilityState === 'visible' && readOutbox(userId).length && reload()
+    window.addEventListener('online', goOnline)
+    window.addEventListener('offline', goOffline)
+    document.addEventListener('visibilitychange', onShow)
+    const iv = setInterval(() => navigator.onLine !== false && readOutbox(userId).length && reload(), 15000)
+    return () => {
+      window.removeEventListener('online', goOnline)
+      window.removeEventListener('offline', goOffline)
+      document.removeEventListener('visibilitychange', onShow)
+      clearInterval(iv)
+    }
+  }, [offlineOk, userId, reload])
 
   const sortRows = (table, rows) => {
     if (table === 'categories') return [...rows].sort((a, b) => a.sort_order - b.sort_order)
@@ -146,13 +263,46 @@ export function DataProvider({ children }) {
     [],
   )
 
+  // Offline (or with older changes still queued, to keep their order): save on this device.
+  const saveLocal = (table, id, rest, newRowId) => {
+    const key = STATE_KEY[table]
+    const now = new Date().toISOString()
+    let saved
+    if (id) {
+      queue({ op: 'update', table, id, row: rest })
+      const before = dataRef.current[key].find((r) => r.id === id) || {}
+      saved = { ...before, ...rest, id, _pending: true }
+    } else {
+      const row = { ...(table === 'loans' && !rest.status ? { status: 'pending' } : {}), ...rest, created_at: now }
+      queue({ op: 'insert', table, id: newRowId, row })
+      saved = { ...row, id: newRowId, _pending: true }
+    }
+    if (navigator.onLine !== false) setTimeout(() => reload(), 300) // online but behind: catch up
+    return saved
+  }
+
   const save = useCallback(
     async (table, row) => {
       const key = STATE_KEY[table]
       const { id, ...rest } = withMonth(table, row)
+      const newRowId = id ? null : newId() // our own id: a retried add can never create a duplicate
       writes.current++
-      const saved = await (id ? api.updateRow(table, id, rest) : api.insertRow(table, rest)).finally(() => writes.current++)
-      const merge = (rows) => (id ? rows.map((r) => (r.id === id ? saved : r)) : [saved, ...rows])
+      let saved
+      const uid = uidRef.current
+      if (uid && (navigator.onLine === false || readOutbox(uid).length)) {
+        saved = saveLocal(table, id, rest, newRowId)
+        writes.current++
+      } else {
+        try {
+          saved = await (id ? api.updateRow(table, id, rest) : api.insertRow(table, { ...rest, id: newRowId }))
+        } catch (e) {
+          if (!uid || !isNetworkError(e)) throw e
+          saved = saveLocal(table, id, rest, newRowId) // connection dropped: keep it on the phone
+        } finally {
+          writes.current++
+        }
+      }
+      const merge = (rows) => (id ? rows.map((r) => (r.id === id ? saved : r)) : [saved, ...rows.filter((r) => r.id !== saved.id)])
       setData((d) => ({ ...d, [key]: sortRows(table, merge(d[key])) }))
       if (table === 'expenses') {
         const d = dataRef.current
@@ -160,20 +310,41 @@ export function DataProvider({ children }) {
       }
       return saved
     },
-    [checkBudget],
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [checkBudget, queue, reload],
   )
 
-  const remove = useCallback(async (table, id) => {
-    const key = STATE_KEY[table]
-    writes.current++
-    await api.deleteRow(table, id).finally(() => writes.current++)
-    setData((d) => {
-      const next = { ...d, [key]: d[key].filter((r) => r.id !== id) }
-      // Deleting a category cascades to its expenses in the DB – mirror that locally.
-      if (table === 'categories') next.expenses = d.expenses.filter((e) => e.category_id !== id)
-      return next
-    })
-  }, [])
+  const remove = useCallback(
+    async (table, id) => {
+      const key = STATE_KEY[table]
+      writes.current++
+      const uid = uidRef.current
+      const local = () => {
+        queue({ op: 'delete', table, id })
+        if (navigator.onLine !== false) setTimeout(() => reload(), 300)
+      }
+      if (uid && (navigator.onLine === false || readOutbox(uid).length)) {
+        local()
+        writes.current++
+      } else {
+        try {
+          await api.deleteRow(table, id)
+        } catch (e) {
+          if (!uid || !isNetworkError(e)) throw e
+          local()
+        } finally {
+          writes.current++
+        }
+      }
+      setData((d) => {
+        const next = { ...d, [key]: d[key].filter((r) => r.id !== id) }
+        // Deleting a category cascades to its expenses in the DB – mirror that locally.
+        if (table === 'categories') next.expenses = d.expenses.filter((e) => e.category_id !== id)
+        return next
+      })
+    },
+    [queue, reload],
+  )
 
   const summary = useMemo(() => summarize({ month, ...data, deductLoans }), [month, data, deductLoans])
 
@@ -196,6 +367,9 @@ export function DataProvider({ children }) {
     save,
     remove,
     reload,
+    online,
+    pending,
+    syncing,
   }
   return <DataCtx.Provider value={value}>{children}</DataCtx.Provider>
 }

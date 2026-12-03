@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'Hisaab Wise',
         short_name: 'Hisaab Wise',
         description: 'Private income & expense tracker',
-        theme_color: '#6d5dfc',
-        background_color: '#0c0c16',
+        theme_color: '#f5f5fb',
+        background_color: '#f5f5fb', // Android's own launch screen: same colour as the iPhone splash
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',
@@ -32,6 +32,14 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         globIgnores: ['splash/**'], // iPhone launch screens: each phone needs only its own one
         maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        // Fonts come from Google: keep a copy so the app looks the same offline.
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: { cacheName: 'fonts', expiration: { maxEntries: 20, maxAgeSeconds: 60 * 60 * 24 * 365 }, cacheableResponse: { statuses: [0, 200] } },
+          },
+        ],
       },
     }),
   ],

@@ -1,5 +1,5 @@
 import { MotionConfig } from 'framer-motion'
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useEffect } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { EntrySheetProvider } from './components/EntrySheet'
@@ -21,7 +21,7 @@ const loadInsights = () => import('./pages/Insights')
 const Insights = lazy(loadInsights)
 // Fetch it in the background shortly after start-up, so tapping Insights never waits on a download.
 // (waits a few seconds first, so parsing the chart library never competes with your first taps)
-if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => loadInsights()), 4000)
+if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => loadInsights().catch(() => {})), 4000) // offline: it's in the app cache anyway
 
 function Splash() {
   return (
@@ -77,12 +77,35 @@ function Toasts() {
   return <Toaster theme={theme} position="top-center" richColors closeButton toastOptions={{ className: 'toast' }} />
 }
 
+/** Page background behind the Dynamic Island + a veil that appears only when content scrolls under it. */
+function TopEdge() {
+  useEffect(() => {
+    let raf = 0
+    let on = null
+    const check = () => {
+      raf = 0
+      const next = window.scrollY > 6
+      if (next !== on) document.documentElement.classList.toggle('scrolled', (on = next))
+    }
+    const onScroll = () => raf || (raf = requestAnimationFrame(check))
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(raf)
+    }
+  }, [])
+  return (
+<div className="status-strip" aria-hidden="true" />
+  )
+}
+
 export default function App() {
   return (
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
         <Toasts />
-        <div className="status-strip" aria-hidden="true" />
+        <TopEdge />
         <UpdatePrompt />
         <Celebration />
         {isConfigured ? (

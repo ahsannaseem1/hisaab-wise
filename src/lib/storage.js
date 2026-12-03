@@ -1,11 +1,11 @@
 // Preferences storage.
-// • Device settings (haptics method, install hint, "Face ID set up here") live in localStorage as-is.
-// • Personal settings (theme, currency, deduct-loans, sounds + Sound lab choices) belong to the
+// • Device settings (install hint, "Face ID set up here") live in localStorage as-is.
+// • Personal settings (theme, currency, deduct-loans, haptics on/off, sounds + Sound lab choices) belong to the
 //   signed-in USER: stored under that user's key on this device (instant start, works offline)
 //   and synced to their account by lib/userPrefs.js, so they follow them to any device.
 // localStorage can throw (private mode, blocked storage) – never let it crash the app.
 
-export const isUserPref = (key) => key === 'pl:theme' || key === 'pl:currency' || key === 'pl:deductLoans' || key === 'pl:sounds' || key.startsWith('pl:sound:')
+export const isUserPref = (key) => key === 'pl:theme' || key === 'pl:currency' || key === 'pl:deductLoans' || key === 'pl:sounds' || key === 'pl:haptics' || key.startsWith('pl:sound:')
 
 let userId = null // set by userPrefs when someone signs in (null on the login screen)
 const listeners = new Set()

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertTriangle, ChevronRight, Inbox, Search, TrendingUp, X } from 'lucide-react'
+import { AlertTriangle, ChevronRight, CloudOff, Inbox, Search, TrendingUp, X } from 'lucide-react'
 import { memo, useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import BalanceCard from '../components/BalanceCard'
@@ -25,7 +25,14 @@ const Row = memo(function Row({ r, cat, i, onOpen }) {
         {r._type === 'incomes' ? <CategoryIcon Icon={TrendingUp} color="#008300" size={38} /> : <CategoryIcon icon={cat?.icon} color={cat?.color} size={38} />}
         <span className="cell-main">
           <span className="cell-title">{r.title}</span>
-          <span className="cell-sub">{r._type === 'incomes' ? 'Income' : cat?.name}</span>
+          <span className="cell-sub">
+            {r._type === 'incomes' ? 'Income' : cat?.name}
+            {r._pending && (
+              <span className="pending-tag">
+                <CloudOff size={11} /> Not synced
+              </span>
+            )}
+          </span>
         </span>
         <span className={`cell-amount tabular ${r._type === 'incomes' ? 'pos' : ''}`}>
           {r._type === 'incomes' ? '+' : '−'}
@@ -37,7 +44,7 @@ const Row = memo(function Row({ r, cat, i, onOpen }) {
   )
 },
 // rows are rebuilt as new objects on every update, so compare what's actually shown
-(a, b) => a.r.id === b.r.id && a.r.amount === b.r.amount && a.r.title === b.r.title && a.r._type === b.r._type && a.cat === b.cat && a.i === b.i && a.onOpen === b.onOpen)
+(a, b) => a.r.id === b.r.id && a.r.amount === b.r.amount && a.r.title === b.r.title && a.r._type === b.r._type && a.r._pending === b.r._pending && a.cat === b.cat && a.i === b.i && a.onOpen === b.onOpen)
 
 function dayHeading(iso) {
   const today = todayISO()

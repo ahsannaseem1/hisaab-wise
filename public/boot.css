@@ -1,0 +1,61 @@
+/* Android launch screen: an exact copy of the iPhone splash (public/splash/*.png), shown while the app
+   starts. Android builds its own system splash from the manifest (same colour + icon); this takes
+   over right after so the logo and name appear exactly as on iPhone. Hidden everywhere else. */
+#boot {
+  display: none;
+}
+html.android-app #boot {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 30px;
+  padding-bottom: 4vh;
+  background: #f5f5fb;
+  transition: opacity 0.35s ease;
+}
+html.android-app[data-theme='dark'] #boot {
+  background: #0c0c16;
+}
+#boot.out {
+  opacity: 0;
+  pointer-events: none;
+}
+#boot .boot-icon {
+  position: relative;
+  width: min(30vw, 132px);
+  aspect-ratio: 1;
+}
+#boot .boot-icon::before {
+  content: '';
+  position: absolute;
+  inset: -70%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(109, 93, 252, 0.3), rgba(109, 93, 252, 0.08) 55%, transparent 75%);
+}
+#boot img {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 22.5%;
+}
+#boot .boot-name {
+  position: relative;
+  margin: 0;
+  font: 800 clamp(28px, 9vw, 40px) / 1 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  letter-spacing: -0.035em;
+  color: #14142a;
+}
+html.android-app[data-theme='dark'] #boot .boot-name {
+  color: #ececf6;
+}
+#boot .boot-name span {
+  background: linear-gradient(90deg, #6d5dfc, #c04bd8);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}

@@ -88,3 +88,13 @@ export async function upsertCategories(rows) {
   if (error) raise(error)
   return data.map(normCat)
 }
+
+/** Send one queued offline change. Safe to repeat: adds are upserts by id, edits/deletes by id. */
+export async function syncOp({ op, table, id, row }) {
+  const clean = row ? Object.fromEntries(Object.entries(row).filter(([k]) => !['_pending', 'created_at', 'user_id', 'id'].includes(k))) : null
+  let res
+  if (op === 'insert') res = await supabase.from(table).upsert({ ...clean, id }, { onConflict: 'id' })
+  else if (op === 'update') res = await supabase.from(table).update(clean).eq('id', id) // 0 rows = deleted elsewhere: fine
+  else res = await supabase.from(table).delete().eq('id', id)
+  if (res.error) raise(res.error)
+}
