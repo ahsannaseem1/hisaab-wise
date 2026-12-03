@@ -5,7 +5,8 @@
 //   and synced to their account by lib/userPrefs.js, so they follow them to any device.
 // localStorage can throw (private mode, blocked storage) – never let it crash the app.
 
-export const isUserPref = (key) => key === 'pl:theme' || key === 'pl:palette' || key === 'pl:currency' || key === 'pl:deductLoans' || key === 'pl:sounds' || key === 'pl:haptics' || key.startsWith('pl:sound:')
+const USER_KEYS = new Set(['pl:theme', 'pl:palette', 'pl:currency', 'pl:deductLoans', 'pl:sounds', 'pl:haptics', 'pl:payMethods', 'pl:notifRead', 'pl:notifSettings', 'pl:hideAmounts', 'pl:displayName', 'pl:aiPrefs'])
+export const isUserPref = (key) => USER_KEYS.has(key) || key.startsWith('pl:sound:') || key.startsWith('pl:lastPay:')
 
 let userId = null // set by userPrefs when someone signs in (null on the login screen)
 const listeners = new Set()

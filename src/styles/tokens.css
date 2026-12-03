@@ -1,0 +1,136 @@
+/* ═══════════════ Design tokens – Hisaab Wise "AI money companion" ═══════════════
+   Light, airy blue. Values sampled from the reference designs (./design). */
+:root {
+  color-scheme: light;
+  --font: 'Poppins', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  --primary: #2480b0;
+  --primary-press: #1d6c96;
+  --primary-soft: rgba(36, 128, 176, 0.1);
+  --primary-soft-2: rgba(36, 128, 176, 0.16);
+  --on-primary: #ffffff;
+  --sky-1: #78b0d0; /* lighter */
+  --sky-2: #388cb8; /* deeper (very top of the screen) */
+  --sky-fade: #ffffff;
+
+  --page: #e9ebef; /* around the app on wide screens */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f4f4;
+  --surface-3: #ebebeb;
+  --hairline: #ececec;
+  --text: #121212;
+  --text-2: #3d3d42;
+  --muted: #86868b;
+  --faint: #b9b9be;
+
+  --ink-1: #1c1c1c;
+  --ink-2: #121212;
+  --ink-text: #ffffff;
+  --ink-muted: rgba(255, 255, 255, 0.62);
+  --ink-tile: rgba(255, 255, 255, 0.06);
+  --ink-line: rgba(255, 255, 255, 0.08);
+
+  --pos: #28ac54;
+  --pos-soft: rgba(40, 172, 84, 0.1);
+  --neg: #cc1c30;
+  --neg-soft: rgba(204, 28, 48, 0.1);
+  --warn: #e8890c;
+  --warn-soft: rgba(232, 137, 12, 0.12);
+  --purple: #7044d4;
+  --purple-soft: rgba(112, 68, 212, 0.1);
+  --income-icon: #2a9be0;
+  --expense-icon: #e0283a;
+
+  --r-card: 22px;
+  --r-tile: 14px;
+  --shadow-sm: 0 1px 2px rgba(17, 24, 39, 0.04);
+  --shadow: 0 10px 30px -12px rgba(17, 24, 39, 0.14), 0 2px 6px rgba(17, 24, 39, 0.04);
+  --shadow-lg: 0 24px 50px -20px rgba(17, 24, 39, 0.3);
+  --glass-btn: rgba(255, 255, 255, 0.55);
+  --glass-btn-border: rgba(255, 255, 255, 0.75);
+  --dock: #0f0f10;
+  --dock-icon: rgba(255, 255, 255, 0.85);
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --strip: var(--sky-2);
+
+  /* aliases used by components kept from the previous design */
+  --accent: var(--primary);
+  --accent-2: var(--primary);
+  --accent-fill: var(--primary);
+  --accent-soft: var(--primary-soft);
+  --grad: linear-gradient(var(--primary), var(--primary));
+  --border: var(--hairline);
+  --bg-2: var(--surface-2);
+  --surface-glass: rgba(255, 255, 255, 0.86);
+  --glass: rgba(255, 255, 255, 0.86);
+  --glass-strong: rgba(255, 255, 255, 0.94);
+  --glass-border: var(--hairline);
+  --glass-edge: inset 0 0 0 0 transparent;
+  --glass-shadow: var(--shadow);
+  --glass-blur: blur(20px) saturate(160%);
+  --fill: var(--surface-2);
+  --fill-strong: var(--surface-3);
+  --critical: var(--neg);
+  --warning: var(--warn);
+  --radius: var(--r-card);
+  --radius-sm: var(--r-tile);
+  --logo-1: #4aaee3;
+  --logo-2: #1a5f8c;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --primary: #3d9bd0;
+  --primary-press: #3388b8;
+  --primary-soft: rgba(61, 155, 208, 0.14);
+  --primary-soft-2: rgba(61, 155, 208, 0.22);
+  --sky-1: #12405e;
+  --sky-2: #0e3550;
+  --sky-fade: #0b0d10;
+  --page: #050607;
+  --bg: #0b0d10;
+  --surface: #14171b;
+  --surface-2: #181c21;
+  --surface-3: #22272d;
+  --hairline: #23282e;
+  --text: #f2f4f6;
+  --text-2: #c7ccd2;
+  --muted: #8b939b;
+  --faint: #5a6169;
+  --ink-1: #1d2126;
+  --ink-2: #111316;
+  --pos: #3cc56a;
+  --pos-soft: rgba(60, 197, 106, 0.14);
+  --neg: #ff5a6a;
+  --neg-soft: rgba(255, 90, 106, 0.14);
+  --warn: #f2a93b;
+  --warn-soft: rgba(242, 169, 59, 0.14);
+  --purple: #9b7bf0;
+  --purple-soft: rgba(155, 123, 240, 0.14);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.7);
+  --shadow-lg: 0 24px 50px -20px rgba(0, 0, 0, 0.8);
+  --glass-btn: rgba(255, 255, 255, 0.1);
+  --glass-btn-border: rgba(255, 255, 255, 0.14);
+  --dock: #1b1f24;
+  --surface-glass: rgba(20, 23, 27, 0.86);
+  --glass: rgba(20, 23, 27, 0.86);
+  --glass-strong: rgba(20, 23, 27, 0.94);
+}
+
+/* ── Themes (Profile → Appearance). Sky = this design; others re-colour it. ── */
+:root[data-palette='violet'] { --primary: #6d5dfc; --primary-press: #5b4be6; --primary-soft: rgba(109, 93, 252, 0.1); --primary-soft-2: rgba(109, 93, 252, 0.16); --sky-1: #a99ffb; --sky-2: #7062f5; --logo-1: #6d5dfc; --logo-2: #c04bd8; }
+:root[data-palette='violet'][data-theme='dark'] { --primary: #8b7dff; --primary-soft: rgba(139, 125, 255, 0.16); --sky-1: #2b2560; --sky-2: #221d50; }
+:root[data-palette='graphite'] { --primary: #27272a; --primary-press: #111113; --primary-soft: rgba(24, 24, 27, 0.07); --primary-soft-2: rgba(24, 24, 27, 0.12); --sky-1: #c9c9ce; --sky-2: #8e8e94; --logo-1: #3f3f46; --logo-2: #18181b; }
+:root[data-palette='graphite'][data-theme='dark'] { --primary: #a1a1aa; --primary-press: #8b8b93; --primary-soft: rgba(255, 255, 255, 0.08); --sky-1: #26262a; --sky-2: #1d1d20; --on-primary: #111113; }
+:root[data-palette='navy'] { --primary: #1f4fb8; --primary-press: #173f95; --primary-soft: rgba(31, 79, 184, 0.09); --primary-soft-2: rgba(31, 79, 184, 0.15); --sky-1: #8aa6dc; --sky-2: #3b63b8; --logo-1: #1f4fb8; --logo-2: #123063; }
+:root[data-palette='navy'][data-theme='dark'] { --primary: #6f9cf2; --primary-soft: rgba(111, 156, 242, 0.14); --sky-1: #15284d; --sky-2: #101f3d; }
+:root[data-palette='evergreen'] { --primary: #1d6b47; --primary-press: #155537; --primary-soft: rgba(29, 107, 71, 0.09); --primary-soft-2: rgba(29, 107, 71, 0.15); --sky-1: #9cc8b1; --sky-2: #3f8a64; --logo-1: #2a6e4c; --logo-2: #184a33; }
+:root[data-palette='evergreen'][data-theme='dark'] { --primary: #4fb784; --primary-soft: rgba(79, 183, 132, 0.14); --sky-1: #123324; --sky-2: #0d281c; }
+:root[data-palette='sand'] { --primary: #a94e27; --primary-press: #8c401f; --primary-soft: rgba(169, 78, 39, 0.09); --primary-soft-2: rgba(169, 78, 39, 0.15); --sky-1: #e3c2ad; --sky-2: #bf7650; --logo-1: #c2643a; --logo-2: #9a4523; }
+:root[data-palette='sand'][data-theme='dark'] { --primary: #e08a5f; --primary-soft: rgba(224, 138, 95, 0.14); --sky-1: #3a2418; --sky-2: #2e1c12; }
+
+/* Camera screen: dark behind the clock too */
+:root[data-screen='dark'] { --strip: #0b0b0c; }

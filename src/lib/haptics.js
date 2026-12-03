@@ -39,6 +39,7 @@ export function ensureSwitch() {
 /** Tick from code (swipes, celebrations): works on Android; on iPhone taps already tick. */
 export function haptic(pattern = 8) {
   if (!hapticsOn()) return
+  if (navigator.userActivation && !navigator.userActivation.hasBeenActive) return // browsers block it before the first tap
   try {
     if (typeof navigator.vibrate === 'function') navigator.vibrate(pattern)
   } catch {

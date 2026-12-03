@@ -1,31 +1,29 @@
-import { motion, useReducedMotion } from 'framer-motion'
+import { motion } from 'framer-motion'
+import { Bell, ScanLine, TrendingUp, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import AnimatedNumber from '../components/AnimatedNumber'
-import MonthSwitcher from '../components/MonthSwitcher'
-import { InsightsSkeleton } from '../components/Skeletons'
+import { useNavigate } from 'react-router-dom'
+import { Area, AreaChart, Bar as RBar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import Tick from '../components/Tick'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import { money, monthLabel } from '../lib/format'
-import { PALETTE, seriesColor } from '../lib/palette'
+import { byCategory, byPayment, dateOf, rangeSeries, sumAmt } from '../lib/insights'
+import { buildNotifications, unreadCount, useReadIds } from '../lib/notify'
 import { monthRange, summarize } from '../lib/stats'
-import Tick from '../components/Tick'
+import Money from '../ui/Money'
+import { Bar, Empty, IconTile, RoundBtn, Screen, Segmented, TopBar, rise } from '../ui/kit'
 
-const ink = {
-  light: { grid: '#e6e5ef', axis: '#6b6a80', surface: '#ffffff', zero: '#b9b8c8' },
-  dark: { grid: '#26263a', axis: '#9d9cb4', surface: '#15151f', zero: '#4a4a63' },
-}
+const RANGES = ['7D', '1M', '3M', '1Y', 'ALL']
+const RANGE_LABEL = { '7D': 'Last 7 days', '1M': 'Last 30 days', '3M': 'Last 3 months', '1Y': 'Last 12 months', ALL: 'All time' }
 
-const fade = (i) => ({ initial: { opacity: 0, y: 20 }, animate: { opacity: 1, y: 0 }, transition: { delay: 0.05 * i, type: 'spring', stiffness: 220, damping: 24 } })
-
-function ChartTip({ active, payload, label, labelFormat }) {
+function Tip({ active, payload, label }) {
   if (!active || !payload?.length) return null
   return (
     <div className="chart-tip">
-      <p className="chart-tip-label">{labelFormat ? labelFormat(label) : label}</p>
+      <p className="chart-tip-label">{label}</p>
       {payload.map((p) => (
-        <p key={p.dataKey ?? p.name} className="chart-tip-row">
-          <span className="dot" style={{ background: p.color || p.payload?.fill }} />
+        <p key={p.dataKey} className="chart-tip-row">
+          <span className="dot" style={{ background: p.color || p.stroke }} />
           <span>{p.name}</span>
           <strong className="tabular">{money(p.value)}</strong>
         </p>
@@ -34,277 +32,202 @@ function ChartTip({ active, payload, label, labelFormat }) {
   )
 }
 
-const compact = (v) => money(v, { compact: true })
-
 export default function Insights() {
-  const { categories, expenses, incomes, loans, month, deductLoans, busy } = useData()
+  const data = useData()
+  const { expenses, incomes, loans, categories, deductLoans, month, busy } = data
   const { theme } = useTheme()
-  const t = ink[theme]
-  const [range, setRange] = useState(6)
-  const anim = !useReducedMotion()
-  const pal = (i) => (theme === 'dark' ? PALETTE[i].dark : PALETTE[i].light)
+  const navigate = useNavigate()
+  const read = useReadIds()
+  const unread = useMemo(() => unreadCount(buildNotifications(data), read), [data, read])
+  const [kind, setKind] = useState('expenses')
+  const [range, setRange] = useState('3M')
+  const rows = kind === 'expenses' ? expenses : incomes
 
-  const months = useMemo(() => monthRange(month, range), [month, range])
-  const series = useMemo(
-    () =>
-      months.map((m) => {
-        const s = summarize({ month: m, expenses, incomes, loans, deductLoans })
-        const row = { month: m, label: monthLabel(m, 'short'), income: s.income, spent: s.spent, balance: s.balance }
-        for (const c of categories) row[c.id] = s.byCategory[c.id] || 0
-        return row
-      }),
-    [months, expenses, incomes, loans, deductLoans, categories],
+  const series = useMemo(() => {
+    const s = rangeSeries(rows, range)
+    return { ...s, max: Math.max(0, ...s.points.map((p) => p.value)) }
+  }, [rows, range])
+  const inRange = useMemo(() => rows.filter((r) => dateOf(r) >= series.from), [rows, series.from])
+  const total = sumAmt(inRange)
+  const parts = useMemo(() => {
+    if (kind === 'expenses') return byCategory(inRange, categories)
+    // income: by source (title)
+    const map = new Map()
+    for (const r of inRange) map.set(r.title, (map.get(r.title) || 0) + r.amount)
+    return [...map.entries()].map(([name, amount]) => ({ id: name, name, amount, pct: total ? amount / total : 0, icon: 'wallet' })).sort((a, b) => b.amount - a.amount)
+  }, [kind, inRange, categories, total])
+  const pay = useMemo(() => byPayment(inRange), [inRange])
+
+  const months = useMemo(() => monthRange(month, 6), [month])
+  const monthly = useMemo(
+    () => months.map((m) => {
+      const s = summarize({ month: m, expenses, incomes, loans, deductLoans })
+      return { m, label: monthLabel(m, 'short'), income: s.income, spent: s.spent, balance: s.balance }
+    }),
+    [months, expenses, incomes, loans, deductLoans],
   )
+  const biggest = useMemo(() => [...expenses].filter((e) => dateOf(e) >= series.from).sort((a, b) => b.amount - a.amount).slice(0, 5), [expenses, series.from])
 
-  const current = series[series.length - 1]
-  const active = series.filter((r) => r.income || r.spent)
-  const avgSpent = active.length ? active.reduce((s, r) => s + r.spent, 0) / active.length : 0
-  const avgIncome = active.length ? active.reduce((s, r) => s + r.income, 0) / active.length : 0
-  const best = active.reduce((b, r) => (!b || r.balance > b.balance ? r : b), null)
-  const totalSpent = series.reduce((s, r) => s + r.spent, 0)
-
-  const donut = categories.map((c) => ({ name: c.name, value: current?.[c.id] || 0, fill: seriesColor(c.color, theme) })).filter((d) => d.value > 0)
-  const donutTotal = donut.reduce((s, d) => s + d.value, 0)
-
-  const top = expenses
-    .filter((e) => e.month === month)
-    .sort((a, b) => b.amount - a.amount)
-    .slice(0, 6)
-  const topMax = top[0]?.amount || 1
-  const catById = Object.fromEntries(categories.map((c) => [c.id, c]))
-
-  const hasSeries = active.length > 0
-  const noSeries = <p className="muted empty-chart">No income or spending in the last {range} months</p>
-  const axisProps = { tick: { fill: t.axis, fontSize: 11 }, axisLine: false, tickLine: false }
-
-  if (busy)
-    return (
-      <div className="page">
-        <div className="page-head">
-          <MonthSwitcher />
-        </div>
-        <InsightsSkeleton />
-      </div>
-    )
+  const ink = theme === 'dark' ? { grid: '#23282e', axis: '#8b939b' } : { grid: '#ececec', axis: '#86868b' }
+  const primary = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() || '#2480b0'
 
   return (
-    <div className="page">
-      <div className="page-head">
-        <MonthSwitcher />
-        <div className="segmented small">
-          {[6, 12].map((n) => (
-            <button key={n} className={range === n ? 'active' : ''} onClick={() => setRange(n)}>
-              {range === n && <motion.span layoutId="range-pill" className="segmented-pill" />}
-              <span>{n} months</span>
-              <Tick />
-            </button>
-          ))}
-        </div>
+    <Screen variant="soft">
+      <TopBar
+        title="Insights"
+        large
+        right={
+          <>
+            <RoundBtn icon={ScanLine} label="Scan receipt" onClick={() => navigate('/scan')} />
+            <RoundBtn icon={Bell} label="Notifications" badge={unread} onClick={() => navigate('/notifications')} />
+          </>
+        }
+      />
+      <Segmented
+        id="ins"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'expenses', label: 'Expense' },
+          { value: 'incomes', label: 'Income' },
+        ]}
+      />
+      <div className="ins-total">
+        <span className="muted">{RANGE_LABEL[range]}</span>
+        <Money value={busy ? 0 : total} count className="money-xl" />
       </div>
-
-      <div className="stat-grid">
-        {[
-          { label: 'Avg. monthly spend', v: avgSpent },
-          { label: 'Avg. monthly income', v: avgIncome },
-          { label: `Spent in ${range} months`, v: totalSpent },
-          { label: best ? `Best month · ${monthLabel(best.month, 'short')}` : 'Best month', v: best?.balance || 0 },
-        ].map((s, i) => (
-          <motion.div key={s.label} className="card stat" {...fade(i)}>
-            <small className="muted">{s.label}</small>
-            <strong>
-              <AnimatedNumber value={s.v} />
-            </strong>
-          </motion.div>
+      <div className="area-chart" aria-label={`${kind === 'expenses' ? 'Spending' : 'Income'} over ${RANGE_LABEL[range].toLowerCase()}`}>
+        <ResponsiveContainer width="100%" height={190}>
+          <AreaChart data={series.points} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="areaFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor={primary} stopOpacity={0.18} />
+                <stop offset="100%" stopColor={primary} stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <XAxis dataKey="label" hide />
+            <YAxis hide domain={[(min) => Math.max(0, min - (series.max - min) * 0.6), (max) => max * 1.08]} />
+            <Tooltip content={<Tip />} cursor={{ stroke: primary, strokeOpacity: 0.3 }} />
+            <Area type="monotone" dataKey="value" name={kind === 'expenses' ? 'Spent' : 'Income'} stroke={primary} strokeWidth={1.6} fill="url(#areaFill)" animationDuration={700} />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+      <div className="range-bar" role="tablist" aria-label="Range">
+        {RANGES.map((r) => (
+          <button key={r} type="button" role="tab" aria-selected={range === r} className={range === r ? 'on' : ''} onClick={() => setRange(r)}>
+            {range === r && <motion.span layoutId="range-pill" className="segmented-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
+            <span>{r === '7D' ? '7 D' : r}</span>
+            <Tick />
+          </button>
         ))}
       </div>
 
-      <div className="chart-grid">
-        <motion.section className="card chart-card wide" {...fade(4)}>
-          <h3>Income vs spending</h3>
-          {hasSeries ? (
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={series} barGap={2} barCategoryGap="28%">
-                  <CartesianGrid vertical={false} stroke={t.grid} />
-                  <XAxis dataKey="label" {...axisProps} />
-                  <YAxis tickFormatter={compact} width={78} {...axisProps} />
-                  <Tooltip content={<ChartTip />} cursor={{ fill: t.grid, opacity: 0.5 }} />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 13, color: t.axis }} />
-                  <Bar dataKey="income" name="Income" fill={pal(0)} radius={[4, 4, 0, 0]} isAnimationActive={anim} animationDuration={900} />
-                  <Bar dataKey="spent" name="Spent" fill={pal(1)} radius={[4, 4, 0, 0]} isAnimationActive={anim} animationDuration={900} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            noSeries
-          )}
-        </motion.section>
+      <h2 className="section-title">{kind === 'expenses' ? 'Spending By Category' : 'Income By Source'}</h2>
+      {parts.length ? (
+        <div className="cat-list">
+          {parts.slice(0, 8).map((c, i) => (
+            <motion.button key={c.id} type="button" className="cat-row" {...rise(i)} onClick={() => kind === 'expenses' && navigate(`/transactions?type=${c.id}`)}>
+              <IconTile icon={c.icon} Icon={kind === 'incomes' ? TrendingUp : undefined} />
+              <span className="cat-row-main">
+                <span className="cat-row-top">
+                  <strong>{c.name}</strong>
+                  <Money value={c.amount} className="cat-row-amt" />
+                </span>
+                <Bar value={c.pct} hatched />
+                <span className="cat-row-pct">{Math.round(c.pct * 100)}%</span>
+              </span>
+              <Tick />
+            </motion.button>
+          ))}
+        </div>
+      ) : (
+        <section className="card">
+          <Empty icon={Wallet} title="Nothing in this range" text="Try a longer range." />
+        </section>
+      )}
 
-        <motion.section className="card chart-card" {...fade(5)}>
-          <h3>Where the money went · {monthLabel(month, 'short')}</h3>
-          {donut.length ? (
-            <div className="donut-wrap">
-              <div className="donut-box">
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={donut}
-                      dataKey="value"
-                      nameKey="name"
-                      innerRadius="62%"
-                      outerRadius="92%"
-                      paddingAngle={2}
-                      stroke={t.surface}
-                      strokeWidth={2}
-                      cornerRadius={4}
-                      isAnimationActive={anim}
-                      animationDuration={900}
-                    >
-                      {donut.map((d) => (
-                        <Cell key={d.name} fill={d.fill} />
-                      ))}
-                    </Pie>
-                    <Tooltip content={<ChartTip />} />
-                  </PieChart>
-                </ResponsiveContainer>
-                <div className="donut-center">
-                  <small className="muted">Spent</small>
-                  <strong className="tabular">{money(donutTotal, { compact: true })}</strong>
-                </div>
-              </div>
-              <ul className="legend-list">
-                {donut.map((d) => (
-                  <li key={d.name}>
-                    <span className="dot" style={{ background: d.fill }} />
-                    <span>{d.name}</span>
-                    <span className="muted tabular">{Math.round((d.value / donutTotal) * 100)}%</span>
-                    <strong className="tabular">{money(d.value)}</strong>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ) : (
-            <p className="muted empty-chart">No expenses in {monthLabel(month)}</p>
-          )}
-        </motion.section>
-
-        <motion.section className="card chart-card" {...fade(6)}>
-          <h3>Biggest expenses · {monthLabel(month, 'short')}</h3>
-          {top.length ? (
-            <ul className="top-list">
-              {top.map((e, i) => (
-                <li key={e.id}>
-                  <div className="top-row">
-                    <span>{e.title}</span>
-                    <strong className="tabular">{money(e.amount)}</strong>
-                  </div>
-                  <div className="top-track">
-                    <motion.div
-                      className="top-fill"
-                      style={{ background: seriesColor(catById[e.category_id]?.color, theme) }}
-                      initial={{ width: 0 }}
-                      animate={{ width: `${(e.amount / topMax) * 100}%` }}
-                      transition={{ delay: 0.3 + i * 0.06, duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
-                    />
-                  </div>
-                  <small className="muted">{catById[e.category_id]?.name}</small>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted empty-chart">No expenses in {monthLabel(month)}</p>
-          )}
-        </motion.section>
-
-        <motion.section className="card chart-card wide" {...fade(7)}>
-          <h3>Spending by category</h3>
-          {hasSeries ? (
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={series} barCategoryGap="28%">
-                  <CartesianGrid vertical={false} stroke={t.grid} />
-                  <XAxis dataKey="label" {...axisProps} />
-                  <YAxis tickFormatter={compact} width={78} {...axisProps} />
-                  <Tooltip content={<ChartTip />} cursor={{ fill: t.grid, opacity: 0.5 }} />
-                  <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 13, color: t.axis }} />
-                  {categories.map((c, i) => (
-                    <Bar
-                      key={c.id}
-                      dataKey={c.id}
-                      name={c.name}
-                      stackId="cat"
-                      fill={seriesColor(c.color, theme)}
-                      stroke={t.surface}
-                      strokeWidth={2}
-                      radius={i === categories.length - 1 ? [4, 4, 0, 0] : 0}
-                      isAnimationActive={anim}
-                      animationDuration={900}
-                    />
-                  ))}
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            noSeries
-          )}
-        </motion.section>
-
-        <motion.section className="card chart-card wide" {...fade(8)}>
-          <h3>Closing balance trend</h3>
-          {hasSeries ? (
-            <div className="chart-box">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={series}>
-                  <CartesianGrid vertical={false} stroke={t.grid} />
-                  <XAxis dataKey="label" {...axisProps} />
-                  <YAxis tickFormatter={compact} width={78} {...axisProps} />
-                  <ReferenceLine y={0} stroke={t.zero} />
-                  <Tooltip content={<ChartTip />} cursor={{ stroke: t.axis, strokeDasharray: '4 4' }} />
-                  <Line
-                    type="monotone"
-                    dataKey="balance"
-                    name="Closing balance"
-                    stroke={pal(6)}
-                    strokeWidth={2}
-                    dot={{ r: 4, fill: pal(6), stroke: t.surface, strokeWidth: 2 }}
-                    activeDot={{ r: 6, stroke: t.surface, strokeWidth: 2 }}
-                    isAnimationActive={anim}
-                    animationDuration={1100}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            noSeries
-          )}
-        </motion.section>
-
-        <motion.section className="card chart-card wide" {...fade(9)}>
-          <h3>Month by month</h3>
-          <div className="table-wrap">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Month</th>
-                  <th>Income</th>
-                  <th>Spent</th>
-                  <th>Balance</th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...series].reverse().map((r) => (
-                  <tr key={r.month}>
-                    <td>{monthLabel(r.month, 'short')}</td>
-                    <td className="tabular">{money(r.income)}</td>
-                    <td className="tabular">{money(r.spent)}</td>
-                    <td className={`tabular ${r.balance < 0 ? 'neg' : ''}`}>{money(r.balance)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {pay.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>{kind === 'expenses' ? 'Cash vs card vs bank' : 'Cash vs bank'}</h2>
           </div>
-        </motion.section>
-      </div>
-    </div>
+          <div className="pay-split">
+            {pay.map((p) => (
+              <div key={p.name} className="pay-split-row">
+                <span className="pay-split-name">{p.name}</span>
+                <Bar value={p.pct} tone={p.name === 'Not set' ? 'warn' : 'primary'} />
+                <span className="pay-split-amt">
+                  <Money value={p.amount} decimals={false} /> <small>{Math.round(p.pct * 100)}%</small>
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Income vs spending</h2>
+          <span className="muted small-note">Last 6 months</span>
+        </div>
+        <ResponsiveContainer width="100%" height={200}>
+          <BarChart data={monthly} margin={{ top: 6, right: 0, left: -18, bottom: 0 }} barGap={3}>
+            <CartesianGrid stroke={ink.grid} vertical={false} />
+            <XAxis dataKey="label" tick={{ fill: ink.axis, fontSize: 11 }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fill: ink.axis, fontSize: 10 }} axisLine={false} tickLine={false} tickFormatter={(v) => money(v, { compact: true }).replace(/^Rs /, '')} />
+            <Tooltip content={<Tip />} cursor={{ fill: 'rgba(127,127,127,0.08)' }} />
+            <RBar dataKey="income" name="Income" fill="#28ac54" radius={[6, 6, 0, 0]} maxBarSize={18} />
+            <RBar dataKey="spent" name="Spent" fill={primary} radius={[6, 6, 0, 0]} maxBarSize={18} />
+          </BarChart>
+        </ResponsiveContainer>
+      </section>
+
+      {biggest.length > 0 && (
+        <section className="card">
+          <div className="card-head">
+            <h2>Biggest expenses</h2>
+            <span className="muted small-note">{RANGE_LABEL[range]}</span>
+          </div>
+          <ol className="big-list">
+            {biggest.map((e) => (
+              <li key={e.id}>
+                <button type="button" onClick={() => navigate(`/t/expenses/${e.id}`)}>
+                  <span className="grow">
+                    <strong>{e.title}</strong>
+                    <small className="muted">
+                      {categories.find((c) => c.id === e.category_id)?.name} · {new Date(dateOf(e)).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}
+                    </small>
+                  </span>
+                  <Money value={e.amount} decimals={false} className="tx-amount" />
+                  <Tick />
+                </button>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      <section className="card">
+        <div className="card-head">
+          <h2>Month by month</h2>
+        </div>
+        <div className="month-table" role="table">
+          <div className="mt-row mt-head" role="row">
+            <span role="columnheader">Month</span>
+            <span role="columnheader">Income</span>
+            <span role="columnheader">Spent</span>
+            <span role="columnheader">Balance</span>
+          </div>
+          {[...monthly].reverse().map((r) => (
+            <div key={r.m} className="mt-row" role="row">
+              <span role="cell">{r.label}</span>
+              <span role="cell" className="pos">{money(r.income, { compact: true })}</span>
+              <span role="cell">{money(r.spent, { compact: true })}</span>
+              <span role="cell" className={r.balance < 0 ? 'neg' : ''}>{money(r.balance, { compact: true })}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+    </Screen>
   )
 }
