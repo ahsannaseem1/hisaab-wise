@@ -10,7 +10,7 @@ import SoundLab from '../components/SoundLab'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
-import { displayName } from '../lib/auth'
+import { displayName, prettyName } from '../lib/auth'
 import { money } from '../lib/format'
 import { checkCurrency } from '../lib/validate'
 import { setSoundsOn, sounds, soundsOn } from '../lib/sound'
@@ -164,7 +164,8 @@ export default function Settings() {
           <div className="settings-row static">
             <span className="grow">
               <small className="muted">Signed in as</small>
-              <strong>{displayName(user?.email)}</strong>
+              <strong>{prettyName(user?.email)}</strong>
+              {!isGuest && <small className="muted">Username: {displayName(user?.email)}</small>}
             </span>
           </div>
           <button className="settings-row danger" onClick={signOut}>

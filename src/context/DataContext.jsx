@@ -4,6 +4,7 @@ import * as api from '../lib/api'
 import { getCurrency, monthKey, money, shiftMonth } from '../lib/format'
 import { DEFAULT_CATEGORIES } from '../lib/palette'
 import { readPref, writePref } from '../lib/storage'
+import { PREFS_EVENT } from '../lib/userPrefs'
 import { budgetState, summarize } from '../lib/stats'
 import { useAuth } from './AuthContext'
 
@@ -39,6 +40,15 @@ export function DataProvider({ children }) {
     writePref('pl:currency', v)
     setCurrencyState(v) // re-renders every amount with the new symbol
   }
+
+  useEffect(() => {
+    const on = () => {
+      setCurrencyState(getCurrency())
+      setDeductLoansState(readPref('pl:deductLoans', true))
+    }
+    window.addEventListener(PREFS_EVENT, on)
+    return () => window.removeEventListener(PREFS_EVENT, on)
+  }, [])
 
   const setDeductLoans = (v) => {
     setDeductLoansState(v)

@@ -13,3 +13,22 @@ export function displayName(email = '') {
   if (email === 'guest@hisaabwise.invalid') return 'guest'
   return email.endsWith(`@${LOGIN_DOMAIN}`) ? email.slice(0, -LOGIN_DOMAIN.length - 1) : email
 }
+
+/** "abdullah.khaleeq" → "Abdullah Khaleeq" (dots, underscores, dashes become spaces; words capitalised). */
+export function prettyName(email = '') {
+  return displayName(email)
+    .split(/[._\-\s]+/)
+    .filter(Boolean)
+    .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+    .join(' ')
+}
+
+/** "Abdullah Khaleeq" → "AK", "Ahsan" → "A" */
+export const initials = (name = '') =>
+  name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w.charAt(0))
+    .join('')
+    .toUpperCase()

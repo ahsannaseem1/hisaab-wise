@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { GUEST_EMAIL, endGuest, isGuest, startGuest } from '../lib/guest'
 import { supabase } from '../lib/supabase'
+import { startUserPrefs, stopUserPrefs } from '../lib/userPrefs'
 
 // Guest "session": lives only in this tab, has no Supabase token, so the database is unreachable.
 const GUEST_SESSION = { guest: true, user: { id: 'guest', email: GUEST_EMAIL } }
@@ -39,6 +40,16 @@ export function AuthProvider({ children }) {
     setGuest(true)
   }
   const current = guest ? GUEST_SESSION : session
+
+  // Personal settings follow the signed-in person (guests: this tab only).
+  const personId = current?.user?.id
+  useEffect(() => {
+    if (!personId) return
+    startUserPrefs(current.user, { guest })
+    return () => stopUserPrefs(personId, { guest })
+    // only when the person changes – not on token refreshes or metadata updates
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [personId, guest])
 
   return (
     <AuthCtx.Provider value={{ session: current, user: current?.user ?? null, isGuest: guest, ready, signIn, signInWithPasskey, signOut, enterGuest }}>

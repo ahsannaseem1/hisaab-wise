@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { readPref, writePref } from '../lib/storage'
+import { PREFS_EVENT } from '../lib/userPrefs'
 
 const ThemeCtx = createContext(null)
 
@@ -12,8 +13,15 @@ export function ThemeProvider({ children }) {
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c0c16' : '#f5f5fb')
-    writePref('pl:theme', theme)
+    if (readPref('pl:theme', null) !== theme) writePref('pl:theme', theme)
   }, [theme])
+
+  // when someone signs in / out, switch to their theme
+  useEffect(() => {
+    const on = () => setTheme(readPref('pl:theme', null) || systemTheme())
+    window.addEventListener(PREFS_EVENT, on)
+    return () => window.removeEventListener(PREFS_EVENT, on)
+  }, [])
 
   const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
   return <ThemeCtx.Provider value={{ theme, toggle }}>{children}</ThemeCtx.Provider>

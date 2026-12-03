@@ -1,4 +1,5 @@
 import { useNavigate } from 'react-router-dom'
+import { initials } from '../lib/auth'
 import useUserName from '../lib/useUserName'
 import Tick from './Tick'
 
@@ -14,7 +15,7 @@ export function Avatar({ size = 36 }) {
   const navigate = useNavigate()
   return (
     <button type="button" role="link" onClick={() => navigate('/settings')} className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-label={`Account: ${name}`}>
-      {name.charAt(0) || '?'}
+      {initials(name) || '?'}
       <Tick />
     </button>
   )
