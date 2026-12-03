@@ -53,7 +53,6 @@
   --dock-icon: rgba(255, 255, 255, 0.85);
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
-  --strip: var(--sky-2);
 
   /* aliases used by components kept from the previous design */
   --accent: var(--primary);
@@ -132,5 +131,3 @@
 :root[data-palette='sand'] { --primary: #a94e27; --primary-press: #8c401f; --primary-soft: rgba(169, 78, 39, 0.09); --primary-soft-2: rgba(169, 78, 39, 0.15); --sky-1: #e3c2ad; --sky-2: #bf7650; --logo-1: #c2643a; --logo-2: #9a4523; }
 :root[data-palette='sand'][data-theme='dark'] { --primary: #e08a5f; --primary-soft: rgba(224, 138, 95, 0.14); --sky-1: #3a2418; --sky-2: #2e1c12; }
 
-/* Camera screen: dark behind the clock too */
-:root[data-screen='dark'] { --strip: #0b0b0c; }

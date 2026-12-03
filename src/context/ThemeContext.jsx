@@ -27,7 +27,8 @@ export function ThemeProvider({ children }) {
     root.dataset.palette = palette
     // Browser / Android status bar: the page colour of this theme
     const bg = getComputedStyle(root).getPropertyValue('--sky-2').trim() // the colour at the top of every screen
-    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
+    // Safari's bar / Android status bar: the colour at the top of the screen, for the chosen theme
+    if (bg) document.querySelectorAll('meta[name="theme-color"]').forEach((m) => m.setAttribute('content', bg))
     if (readPref('pl:theme', null) !== theme) writePref('pl:theme', theme)
     if (readPref('pl:palette', 'sky') !== palette) writePref('pl:palette', palette)
   }, [theme, palette])

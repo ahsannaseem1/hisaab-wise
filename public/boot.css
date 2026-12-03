@@ -120,18 +120,3 @@ html.android-app[data-theme='dark'] .boot-name span {
 html.android-app[data-theme='dark'] .boot-foot {
   color: #c7ccd2;
 }
-
-/* Status-bar strip (also styled in the app CSS) – here too so it is opaque from the very first paint */
-:where(.status-strip) {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(env(safe-area-inset-top, 0px) + 11px);
-  z-index: 300;
-  pointer-events: none;
-  background-color: #388cb8;
-}
-:where(html[data-theme="dark"] .status-strip) {
-  background-color: #0e3550;
-}

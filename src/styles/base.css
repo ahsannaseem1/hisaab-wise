@@ -137,23 +137,8 @@ a {
   }
 }
 
-/* Status bar strip (iOS colours the status bar from this opaque, full-width element) */
-.status-strip {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(var(--sat) + 11px);
-  z-index: 300;
-  pointer-events: none;
-  background-color: var(--strip);
-  transition: background-color 0.3s ease;
-}
-@media (min-width: 900px) {
-  .status-strip {
-    display: none;
-  }
-}
+/* Status bar: the app draws behind the clock and battery (black-translucent + viewport-fit=cover).
+   Every screen's own background starts at the very top edge; only content is pushed down by --sat. */
 /* Haptic switch + labels (components/Tick.jsx) */
 .haptic-sw-hidden {
   display: none;

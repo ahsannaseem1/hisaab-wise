@@ -18,7 +18,7 @@ const TABS = [
   { to: '/profile', label: 'Profile', Icon: UserRound },
 ]
 const DOCK_ROUTES = ['/', '/insights', '/profile']
-// Colour behind the clock / Dynamic Island (iOS samples the .status-strip): dark on the camera.
+// Screens with a dark top (the camera): the browser / Android status bar turns dark there too.
 const DARK_TOP = ['/scan']
 
 function Dock({ path }) {
@@ -62,8 +62,11 @@ export default function Layout() {
   const pull = usePullToRefresh(refresh)
 
   useEffect(() => {
-    document.documentElement.dataset.screen = DARK_TOP.includes(path) ? 'dark' : 'light'
-    return () => delete document.documentElement.dataset.screen
+    if (!DARK_TOP.includes(path)) return
+    const metas = [...document.querySelectorAll('meta[name="theme-color"]')]
+    const before = metas.map((m) => m.content)
+    metas.forEach((m) => m.setAttribute('content', '#0b0b0c'))
+    return () => metas.forEach((m, i) => m.setAttribute('content', before[i]))
   }, [path])
   // a new screen starts at the top
   useEffect(() => {

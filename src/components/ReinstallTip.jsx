@@ -5,15 +5,19 @@ import { useData } from '../context/DataContext'
 import { readPref, writePref } from '../lib/storage'
 import Tick from './Tick'
 
-const KEY = 'pl:readdTipDone' // device setting
+const KEY = 'pl:readdTip2Done' // device setting (v2: the switch back to full-screen)
 
-// An iPhone Home Screen app added before this update still uses the old full-screen status bar,
-// which iOS 26.1+ covers with a dark band. Those installs still have a top safe-area inset; new ones
-// don't (the page starts below the status bar). iOS only reads the setting when the icon is added.
+// The full-screen top (page behind the clock) only applies to Home Screen apps added after this update –
+// iOS reads that setting when the icon is added. Older installs have no top safe-area inset at all.
 function oldIphoneInstall() {
-  const standalone = window.navigator.standalone === true
-  const strip = document.querySelector('.status-strip')
-  return standalone && strip && strip.offsetHeight - 11 > 20
+  if (window.navigator.standalone !== true) return false
+  if (Math.min(screen.width, screen.height) < 375 || Math.max(screen.width, screen.height) < 812) return false // phones without a notch
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;height:0;padding-top:env(safe-area-inset-top);visibility:hidden'
+  document.body.appendChild(probe)
+  const inset = probe.offsetHeight
+  probe.remove()
+  return inset === 0
 }
 
 /** One-time tip: re-add the app to the Home Screen to get the full-screen colours. */

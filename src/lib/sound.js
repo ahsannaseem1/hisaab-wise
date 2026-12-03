@@ -8,7 +8,7 @@
 import { readPref, writePref } from './storage'
 
 const PREF = 'pl:sounds'
-export const soundsOn = () => readPref(PREF, true)
+export const soundsOn = () => readPref(PREF, false) === true // off until the person turns them on (existing choices kept)
 export const setSoundsOn = (v) => writePref(PREF, v)
 
 // ── audio graph: sounds → master (compressor → out) + reverb send ──
@@ -140,8 +140,15 @@ export const SOUND_EVENTS = {
   },
   income: {
     label: 'Income added',
-    def: 'coins',
+    def: 'note',
     options: {
+      // bright two-tone chime going up (original sound, ~0.5 s)
+      note: ['Note', (ac, t) => {
+        struck(ac, t, N(88), 'glass', { vol: 0.07, decay: 0.32, send: 0.22 })
+        struck(ac, t, N(88), 'kalimba', { vol: 0.05, decay: 0.22, send: 0.1 })
+        struck(ac, t + 0.11, N(95), 'glass', { vol: 0.08, decay: 0.75, send: 0.28 })
+        struck(ac, t + 0.11, N(95), 'kalimba', { vol: 0.05, decay: 0.3, send: 0.12 })
+      }],
       coins: ['Coins', (ac, t) => {
         struck(ac, t, N(100), 'glass', { vol: 0.07, decay: 0.5 })
         struck(ac, t + 0.09, N(104), 'glass', { vol: 0.08, decay: 0.7 })
@@ -160,8 +167,13 @@ export const SOUND_EVENTS = {
   },
   expense: {
     label: 'Expense added',
-    def: 'whoosh',
+    def: 'airy',
     options: {
+      // soft, airy swoosh of filtered noise that rises and fades (original sound, ~0.35 s)
+      airy: ['Whoosh', (ac, t) => {
+        noiseHit(ac, t, { vol: 0.1, dur: 0.36, attack: 0.08, type: 'bandpass', freq: 650, to: 3800, q: 0.7, send: 0.22 })
+        noiseHit(ac, t + 0.02, { vol: 0.045, dur: 0.26, attack: 0.08, type: 'highpass', freq: 2500, to: 7000, q: 0.5, send: 0.15 })
+      }],
       whoosh: ['Soft whoosh', (ac, t) => (noiseHit(ac, t, { vol: 0.09, dur: 0.32, attack: 0.08, type: 'bandpass', freq: 1800, to: 450, q: 0.9, send: 0.25 }), struck(ac, t + 0.3, N(67), 'marimba', { vol: 0.08, decay: 0.3 }))],
       pop: ['Soft pop', (ac, t) => (glide(ac, t, 900, 380, { vol: 0.12, dur: 0.07 }), struck(ac, t + 0.05, N(72), 'kalimba', { vol: 0.06, decay: 0.3 }))],
       marimbaDown: ['Marimba down', (ac, t) => [79, 76, 72].forEach((n, i) => struck(ac, t + i * 0.07, N(n), 'marimba', { vol: 0.15, decay: 0.5 }))],
@@ -191,12 +203,12 @@ export const SOUND_EVENTS = {
 
 // Level matching: raw peaks measured by rendering each preset offline; every option in an event
 // is scaled to the same target peak, so choices compare fairly and nothing is too quiet or harsh.
-const TARGET = { tap: 0.16, toggle: 0.18, income: 0.42, expense: 0.36, remove: 0.3, success: 0.34 }
+const TARGET = { tap: 0.16, toggle: 0.18, income: 0.36, expense: 0.3, remove: 0.3, success: 0.34 } // gentle
 const RAW_PEAK = {
   tap: { tick: 0.039, glass: 0.022, bubble: 0.027, key: 0.019, droplet: 0.02 },
   toggle: { click: 0.067, blip: 0.031, glass: 0.026 },
-  income: { coins: 0.131, chime: 0.172, marimba: 0.278, register: 0.215, harp: 0.181 },
-  expense: { whoosh: 0.091, pop: 0.054, marimbaDown: 0.212, paper: 0.075, lowbell: 0.093 },
+  income: { note: 0.177, coins: 0.131, chime: 0.172, marimba: 0.278, register: 0.215, harp: 0.181 },
+  expense: { airy: 0.07, whoosh: 0.091, pop: 0.054, marimbaDown: 0.212, paper: 0.075, lowbell: 0.093 },
   remove: { thud: 0.061, crumple: 0.029, down: 0.104 },
   success: { ding: 0.075, twoNote: 0.172, glass: 0.055 },
 }
@@ -262,7 +274,15 @@ export const sounds = {
 
 /** Tap sound on every button tap (and the switch tick on toggles). */
 export function installSounds() {
-  document.addEventListener('pointerdown', () => audio(), { once: true, capture: true }) // unlock audio on first touch
+  // unlock audio on the first touch and get the shared noise ready, so the first sound plays instantly
+  document.addEventListener(
+    'pointerdown',
+    () => {
+      const ac = audio()
+      if (ac && (!noiseBuf || noiseBuf.sampleRate !== ac.sampleRate)) noiseHit(ac, ac.currentTime, { vol: 0.00001, dur: 0.01, send: 0 })
+    },
+    { once: true, capture: true },
+  )
   document.addEventListener(
     'click',
     (e) => {
