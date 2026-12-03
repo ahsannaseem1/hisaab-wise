@@ -3169,3 +3169,42 @@ button:disabled,
   opacity: 0.01;
   pointer-events: none;
 }
+
+/* ── Guest mode ── */
+.guest-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+  padding: 8px;
+  border-radius: 99px;
+  font-size: 0.88rem;
+  color: var(--muted);
+}
+.guest-link strong {
+  color: var(--accent);
+}
+.guest-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 8px 8px 8px 14px;
+  border-radius: 18px;
+  font-size: 0.84rem;
+  color: var(--text-2);
+  background: color-mix(in oklab, var(--accent) 10%, var(--surface));
+  border: 1px solid color-mix(in oklab, var(--accent) 20%, transparent);
+}
+.guest-banner > svg {
+  color: var(--accent);
+  flex-shrink: 0;
+}
+.guest-banner span {
+  flex: 1;
+  min-width: 0;
+}
+.guest-note {
+  padding: 4px 12px 10px;
+}

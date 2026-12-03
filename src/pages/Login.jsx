@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Lock, ScanFace, User } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, ScanFace, User, UserRound } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { ThemeToggle } from '../components/Layout'
 import InstallHint from '../components/InstallHint'
@@ -12,7 +12,7 @@ import { checkUsername } from '../lib/validate'
 import { readPref, writePref } from '../lib/storage'
 
 export default function Login() {
-  const { signIn, signInWithPasskey } = useAuth()
+  const { signIn, signInWithPasskey, enterGuest } = useAuth()
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [show, setShow] = useState(false)
@@ -151,6 +151,9 @@ export default function Login() {
           {busy ? <Loader2 className="spin" size={20} /> : 'Sign in'}
         </motion.button>
         {bio && !setUpHere && faceIdButton(false)}
+        <button type="button" className="guest-link" onClick={enterGuest}>
+          <UserRound size={16} /> Just looking? <strong>Try it as a guest</strong>
+        </button>
         <p className="muted tiny">Private app · accounts are created by the owner only</p>
       </motion.form>
       <InstallHint />

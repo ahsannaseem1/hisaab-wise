@@ -1,4 +1,5 @@
 import { raise } from './errors'
+import { guestApi, isGuest } from './guest'
 import { supabase } from './supabase'
 
 const PAGE = 1000
@@ -24,6 +25,7 @@ const num = (rows) => rows.map((r) => ('amount' in r ? { ...r, amount: Number(r.
 const normCat = (c) => ({ ...c, budget: c.budget === null ? null : Number(c.budget) })
 
 export async function loadAll() {
+  if (isGuest()) return guestApi.loadAll() // guest: memory only, never the database
   const [categories, expenses, incomes, loans] = await Promise.all([
     fetchAll('categories', 'sort_order'),
     fetchAll('expenses', 'spent_on'),
@@ -39,23 +41,27 @@ export async function loadAll() {
 }
 
 export async function insertRow(table, row) {
+  if (isGuest()) return guestApi.insertRow(table, row) // guest: memory only, never the database
   const { data, error } = await supabase.from(table).insert(row).select().single()
   if (error) raise(error)
   return table === 'categories' ? normCat(data) : num([data])[0]
 }
 
 export async function updateRow(table, id, patch) {
+  if (isGuest()) return guestApi.updateRow(table, id, patch) // guest: memory only, never the database
   const { data, error } = await supabase.from(table).update(patch).eq('id', id).select().single()
   if (error) raise(error)
   return table === 'categories' ? normCat(data) : num([data])[0]
 }
 
 export async function deleteRow(table, id) {
+  if (isGuest()) return guestApi.deleteRow(table, id) // guest: memory only, never the database
   const { error } = await supabase.from(table).delete().eq('id', id)
   if (error) raise(error)
 }
 
 export async function insertMany(table, rows, onProgress) {
+  if (isGuest()) return guestApi.insertMany(table, rows, onProgress) // guest: memory only, never the database
   const chunk = 500
   for (let i = 0; i < rows.length; i += chunk) {
     const { error } = await supabase.from(table).insert(rows.slice(i, i + chunk))
@@ -65,6 +71,7 @@ export async function insertMany(table, rows, onProgress) {
 }
 
 export async function deleteIds(table, ids) {
+  if (isGuest()) return guestApi.deleteIds(table, ids) // guest: memory only, never the database
   const chunk = 100 // keeps the request URL short
   for (let i = 0; i < ids.length; i += chunk) {
     const { error } = await supabase.from(table).delete().in('id', ids.slice(i, i + chunk))
@@ -73,6 +80,7 @@ export async function deleteIds(table, ids) {
 }
 
 export async function upsertCategories(rows) {
+  if (isGuest()) return guestApi.upsertCategories(rows) // guest: memory only, never the database
   const { data, error } = await supabase
     .from('categories')
     .upsert(rows, { onConflict: 'user_id,name', ignoreDuplicates: true })

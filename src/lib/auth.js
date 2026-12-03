@@ -10,5 +10,6 @@ export function usernameToEmail(username) {
 }
 
 export function displayName(email = '') {
+  if (email === 'guest@hisaabwise.invalid') return 'guest'
   return email.endsWith(`@${LOGIN_DOMAIN}`) ? email.slice(0, -LOGIN_DOMAIN.length - 1) : email
 }

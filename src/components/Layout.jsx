@@ -6,6 +6,7 @@ import { useTheme } from '../context/ThemeContext'
 import { RefreshPill } from './BrandLoader'
 import { Avatar } from './Greeting'
 import AddMenu from './AddMenu'
+import GuestBanner from './GuestBanner'
 import PasskeyOffer from './PasskeyOffer'
 import { useEntrySheet } from './EntrySheet'
 import { useData } from '../context/DataContext'
@@ -111,6 +112,7 @@ export default function Layout() {
       <PasskeyOffer />
 
       <main className="main">
+        <GuestBanner />
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}

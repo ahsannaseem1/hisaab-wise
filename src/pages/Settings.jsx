@@ -28,7 +28,7 @@ function Switch({ checked, onChange, label }) {
 export default function Settings() {
   const { categories, deductLoans, setDeductLoans, refresh, refreshing, currency: savedCurrency, setCurrency: saveCurrency } = useData()
   const { theme, toggle } = useTheme()
-  const { user, signOut } = useAuth()
+  const { user, signOut, isGuest } = useAuth()
   const [catSheet, setCatSheet] = useState({ open: false, category: null })
   const [importOpen, setImportOpen] = useState(false)
   const [currency, setCurrency] = useState(savedCurrency)
@@ -127,8 +127,14 @@ export default function Settings() {
       <motion.section className="card" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.18 }}>
         <h3>Account</h3>
         <div className="settings-list">
-          <FaceIdSettings />
-          <ChangePassword />
+          {isGuest ? (
+            <p className="hint guest-note">You're exploring with sample data. Nothing you add or change is saved, and it all disappears when you exit.</p>
+          ) : (
+            <>
+              <FaceIdSettings />
+              <ChangePassword />
+            </>
+          )}
           <div className="settings-row static">
             <span className="grow">
               <small className="muted">Signed in as</small>
@@ -138,7 +144,7 @@ export default function Settings() {
           <button className="settings-row danger" onClick={signOut}>
             <LogOut size={20} />
             <span className="grow">
-              <strong>Sign out</strong>
+              <strong>{isGuest ? 'Exit guest mode' : 'Sign out'}</strong>
             </span>
           </button>
         </div>
