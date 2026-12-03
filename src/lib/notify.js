@@ -35,6 +35,19 @@ export function useReadIds() {
   return ids
 }
 
+export const NOTIF_KINDS = [
+  ['budget', 'Budget alerts', 'When a category reaches 90% of its budget'],
+  ['income', 'Income received', 'Salary and other money coming in'],
+  ['bill', 'Bills & loans', 'Unpaid loan payments'],
+  ['goal', 'Goal milestones', 'When a savings goal passes 25%, 50%, 75% and 100%'],
+  ['ai', 'Hisaab AI insights', 'Tips to save, based on your spending'],
+]
+export const notifSettings = () => ({ ...(readPref('pl:notifSettings', {}) || {}) })
+export function saveNotifSettings(s) {
+  writePref('pl:notifSettings', s)
+  window.dispatchEvent(new Event(NOTIF_EVENT))
+}
+
 /** The biggest saving opportunity this month, as one sentence + a question for Hisaab AI. */
 export function savingTip({ expenses, categories }, today = todayISO()) {
   const month = today.slice(0, 7)
@@ -121,7 +134,10 @@ export function buildNotifications(data, { name = '' } = {}) {
       to: '/goals',
     })
   }
-  return out.sort((a, b) => String(b.when).localeCompare(String(a.when)))
+  const on = notifSettings()
+  const tips = (readPref('pl:aiPrefs', {}) || {}).tips !== false
+  const type = (n) => n.id.split(':')[0]
+  return out.filter((n) => on[type(n)] !== false && (type(n) !== 'ai' || tips)).sort((a, b) => String(b.when).localeCompare(String(a.when)))
 }
 
 export const unreadCount = (list, read) => list.filter((n) => !read.has(n.id)).length

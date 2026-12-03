@@ -99,7 +99,7 @@ export default function AddTx() {
   }
 
   // Hisaab AI: guess the category from what was typed (title / shop). Only until the person picks one.
-  const guess = useMemo(() => (type === 'expenses' ? matchCategory(guessCategoryName(`${title} ${note} ${prefill?.categoryHint || ''}`), categories) : null), [type, title, note, categories, prefill])
+  const guess = useMemo(() => (type === 'expenses' ? matchCategory(guessCategoryName(`${title} ${note}`) || prefill?.categoryHint || null, categories) : null), [type, title, note, categories, prefill])
   useEffect(() => {
     if (!userPicked && guess) setPick(guess.id ? { id: guess.id } : { suggested: guess.suggested })
   }, [guess, userPicked])

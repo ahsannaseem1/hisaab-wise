@@ -11,6 +11,7 @@ body {
   overscroll-behavior-y: none;
 }
 html {
+  font-size: 15px; /* rem base – matches the reference designs' type scale */
   background: var(--bg);
   transition: background-color 0.3s ease;
 }
@@ -23,7 +24,7 @@ body {
   min-height: 100dvh;
   overflow-x: hidden;
   touch-action: manipulation;
-  font-size: 15px;
+  font-size: 1rem;
   line-height: 1.45;
 }
 @media (min-width: 560px) {
