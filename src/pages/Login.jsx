@@ -33,10 +33,8 @@ export default function Login() {
   // Tapping the Username field shows your account above the keyboard; picking it goes straight to
   // Face ID / fingerprint. Unlike a button-started passkey request, the system's "Use Passkey" sheet
   // never appears. The request waits in the background while the login screen is open.
-  const userRef = useRef(null)
   const condRef = useRef(null)
   const [autofill, setAutofill] = useState(false) // this browser supports passkey autofill
-  const [pickHint, setPickHint] = useState(false)
   const startAutofill = useCallback(() => {
     condRef.current?.abort()
     const ac = new AbortController()
@@ -78,12 +76,9 @@ export default function Login() {
 
   const faceId = async () => {
     setError('')
-    if (autofill) {
-      // open the keyboard on the Username field: your account is offered above it (no extra sheet)
-      userRef.current?.focus()
-      setPickHint(true)
-      return
-    }
+    // One tap = the passkey request right away. (Only one passkey request can run at a time, so the
+    // background autofill one is stopped first and restarted afterwards.)
+    condRef.current?.abort()
     setBioBusy(true)
     let error
     try {
@@ -93,6 +88,7 @@ export default function Login() {
     }
     setBioBusy(false)
     if (!error) return writePref('pl:hasPasskey', true)
+    if (autofill) startAutofill()
     const msg = passkeyErrorMessage(error, label)
     if (msg) {
       setError(msg)
@@ -174,7 +170,6 @@ export default function Login() {
         <label className="login-field">
           <User size={18} />
           <input
-            ref={userRef}
             type="text"
             autoComplete="username webauthn"
             autoCapitalize="none"
@@ -184,17 +179,9 @@ export default function Login() {
             aria-label="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
-            onBlur={() => setPickHint(false)}
             required
           />
         </label>
-        <AnimatePresence>
-          {pickHint && (
-            <motion.p className="hint pick-hint" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <ScanFace size={14} /> Tap your account above the keyboard to use {label}
-            </motion.p>
-          )}
-        </AnimatePresence>
         <label className="login-field">
           <Lock size={18} />
           <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />

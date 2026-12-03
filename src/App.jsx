@@ -1,6 +1,6 @@
 import { MotionConfig } from 'framer-motion'
-import { Suspense, lazy } from 'react'
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
+import { Suspense, lazy, useEffect } from 'react'
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { EntrySheetProvider } from './components/EntrySheet'
 import BrandLoader from './components/BrandLoader'
@@ -44,10 +44,20 @@ function SetupNeeded() {
   )
 }
 
+/** Signed out: show the login screen at "/", so signing in always lands on the dashboard. */
+function SignedOut() {
+  const location = useLocation()
+  const navigate = useNavigate()
+  useEffect(() => {
+    if (location.pathname !== '/') navigate('/', { replace: true })
+  }, [location.pathname, navigate])
+  return <Login />
+}
+
 function Gate() {
   const { session, ready } = useAuth()
   if (!ready) return <Splash />
-  if (!session) return <Login />
+  if (!session) return <SignedOut />
   return (
     <DataProvider>
       <EntrySheetProvider>
