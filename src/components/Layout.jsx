@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BarChart3, HandCoins, LayoutDashboard, LogOut, Moon, Plus, Settings, Sun } from 'lucide-react'
-import { NavLink, useLocation, useOutlet } from 'react-router-dom'
+import { NavLink, useLocation, useNavigate, useOutlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { RefreshPill } from './BrandLoader'
@@ -13,6 +13,7 @@ import { useData } from '../context/DataContext'
 import usePullToRefresh from './usePullToRefresh'
 import { LogoMark } from './Logo'
 import Logo from './Logo'
+import Tick from './Tick'
 
 const NAV = [
   { to: '/', label: 'Overview', Icon: LayoutDashboard },
@@ -37,6 +38,7 @@ export function ThemeToggle() {
           {theme === 'dark' ? <Sun size={20} /> : <Moon size={20} />}
         </motion.span>
       </AnimatePresence>
+      <Tick />
     </motion.button>
   )
 }
@@ -49,8 +51,22 @@ function Brand() {
   )
 }
 
+function TabButton({ item, active, onGo }) {
+  return (
+    <button type="button" role="link" aria-current={active ? 'page' : undefined} className={`tab ${active ? 'active' : ''}`} onClick={onGo}>
+      {active && <motion.span layoutId="tab-active" className="tab-active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+      <motion.span className="tab-icon" animate={{ scale: active ? 1.08 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
+        <item.Icon size={21} />
+      </motion.span>
+      <span>{item.label}</span>
+      <Tick />
+    </button>
+  )
+}
+
 export default function Layout() {
   const location = useLocation()
+  const navigate = useNavigate()
   const outlet = useOutlet()
   const { signOut } = useAuth()
   const { open } = useEntrySheet()
@@ -77,6 +93,7 @@ export default function Layout() {
                   {isActive && <motion.span layoutId="side-active" className="side-active" transition={{ type: 'spring', stiffness: 500, damping: 40 }} />}
                   <Icon size={20} />
                   <span>{label}</span>
+                  <Tick />
                 </>
               )}
             </NavLink>
@@ -84,11 +101,13 @@ export default function Layout() {
         </nav>
         <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className="btn btn-primary" onClick={() => open('expenses')}>
           <Plus size={18} /> Add entry
+          <Tick />
         </motion.button>
         <div className="sidebar-foot">
           <ThemeToggle />
           <button className="icon-btn" onClick={signOut} aria-label="Sign out" title="Sign out">
             <LogOut size={20} />
+            <Tick />
           </button>
         </div>
       </aside>
@@ -113,34 +132,20 @@ export default function Layout() {
 
       <main className="main">
         <GuestBanner />
-        <AnimatePresence mode="wait">
-          <motion.div
-            key={location.pathname}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-          >
-            {outlet}
-          </motion.div>
-        </AnimatePresence>
+        {/* New page appears at once with a quick fade-up. No exit animation to wait for: waiting on
+            the old page (e.g. Insights still loading) could leave the screen blank after a fast tap. */}
+        <motion.div key={location.pathname} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}>
+          {outlet}
+        </motion.div>
       </main>
 
 
       <nav className="tabbar" aria-label="Main">
         {[NAV[0], NAV[1], null, NAV[2], NAV[3]].map((item) =>
           item ? (
-            <NavLink key={item.to} to={item.to} end className="tab" onClick={() => onNav(item.to)}>
-              {({ isActive }) => (
-                <>
-                  {isActive && <motion.span layoutId="tab-active" className="tab-active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
-                  <motion.span className="tab-icon" animate={{ scale: isActive ? 1.08 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
-                    <item.Icon size={21} />
-                  </motion.span>
-                  <span>{item.label}</span>
-                </>
-              )}
-            </NavLink>
+            // A button (not a link): link taps are cancelled by the router, which would also cancel the
+            // haptic switch flip. role="link" + aria-current keep it a link for screen readers.
+            <TabButton key={item.to} item={item} active={location.pathname === item.to} onGo={() => (navigate(item.to), onNav(item.to))} />
           ) : (
             <div key="add" className="tab-add-slot">
               <AddMenu />

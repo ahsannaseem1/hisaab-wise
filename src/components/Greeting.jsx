@@ -1,5 +1,6 @@
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import useUserName from '../lib/useUserName'
+import Tick from './Tick'
 
 const partOfDay = () => {
   const h = new Date().getHours()
@@ -10,10 +11,12 @@ const partOfDay = () => {
 /** Round initial avatar → Settings. */
 export function Avatar({ size = 36 }) {
   const name = useUserName()
+  const navigate = useNavigate()
   return (
-    <Link to="/settings" className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-label={`Account: ${name}`}>
+    <button type="button" role="link" onClick={() => navigate('/settings')} className="avatar" style={{ width: size, height: size, fontSize: size * 0.42 }} aria-label={`Account: ${name}`}>
       {name.charAt(0) || '?'}
-    </Link>
+      <Tick />
+    </button>
   )
 }
 

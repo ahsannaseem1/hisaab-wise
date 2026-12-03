@@ -5,6 +5,7 @@ import { monthLabel } from '../lib/format'
 import { haptic } from '../lib/haptics'
 import AnimatedNumber from './AnimatedNumber'
 import { useEntrySheet } from './EntrySheet'
+import Tick from './Tick'
 
 const slide = {
   enter: (d) => ({ x: d > 0 ? '108%' : '-108%', opacity: 0.4, scale: 0.96 }),
@@ -62,6 +63,7 @@ export default function BalanceCard() {
           ) : (
             <button className="balance-cta" onClick={() => open('incomes')}>
               <Plus size={15} /> Add this month's income
+              <Tick />
             </button>
           )}
           <div className="balance-stats">
@@ -73,6 +75,7 @@ export default function BalanceCard() {
               <strong>
                 <AnimatedNumber value={summary.income} />
               </strong>
+              <Tick />
             </button>
             <div className="bstat">
               <span className="bstat-icon out">

@@ -3241,12 +3241,17 @@ button:disabled,
   --tabbar-h: 72px; /* a little taller so the active capsule has room */
 }
 
-/* Tap-through haptics: temporary invisible label placed over the touched button */
-.haptic-shield {
-  position: fixed;
-  z-index: 2147483000;
+/* Built-in haptic labels: one invisible <label class="tick"> inside every button (components/Tick.jsx) */
+.tick {
+  position: absolute !important;
+  inset: 0 !important;
+  z-index: 3 !important;
+  border-radius: inherit;
+  cursor: inherit;
   -webkit-tap-highlight-color: transparent;
 }
+/* zero specificity: buttons that already position themselves keep doing so */
+/* (each Tick makes its own button its frame in JS – a :has() rule here slowed every page update) */
 .haptic-sw-visible {
   position: fixed;
   left: 0;
@@ -3262,4 +3267,153 @@ button:disabled,
 }
 .haptics-methods li.is-new {
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, var(--accent) 35%, transparent);
+}
+
+/* ── Status bar: the app paints behind the clock/battery (black-translucent), always in its own theme ──
+   --sat lets tests simulate the iPhone notch height; on a real iPhone it is env(safe-area-inset-top). */
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+}
+.status-strip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--sat);
+  z-index: 300;
+  pointer-events: none;
+  /* light theme: soft brand tint so the (always white) system icons stay readable */
+  background: linear-gradient(180deg, #6d5dfc 0%, #8a55ea 100%);
+  transition: background 0.4s ease;
+}
+:root[data-theme='dark'] .status-strip {
+  background: var(--bg);
+}
+html {
+  background: var(--bg); /* also fills any overscroll/bounce area */
+  transition: background-color 0.4s ease;
+}
+/* everything that sat at the top now starts below the status bar */
+.topbar {
+  top: calc(8px + var(--sat));
+}
+.shell {
+  padding-top: var(--sat);
+}
+@media (min-width: 900px) {
+  .shell {
+    padding-top: 0;
+  }
+}
+.login,
+.splash {
+  padding-top: calc(20px + var(--sat));
+}
+.login-theme,
+.refresh-pill,
+.update-banner {
+  top: calc(16px + var(--sat));
+}
+.refresh-pill {
+  top: calc(70px + var(--sat));
+}
+.sheet-full {
+  padding-top: var(--sat);
+}
+
+/* ── Celebration: tap-through overlay when income / an expense is added ── */
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 260;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.celebrate-center {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 12px;
+}
+.celebrate-center > * {
+  grid-area: 1 / 1;
+}
+.celebrate-badge {
+  display: grid;
+  place-items: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.45), 0 22px 44px -14px rgba(0, 0, 0, 0.35);
+}
+.celebrate.income .celebrate-badge {
+  background: radial-gradient(circle at 30% 25%, #4be3a4, #13a067 60%, #0b7f50);
+}
+.celebrate.expense .celebrate-badge {
+  background: radial-gradient(circle at 30% 25%, #ff9a6b, #eb5a34 60%, #c73b2a);
+}
+.celebrate-amount {
+  grid-area: 2 / 1 !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 18px;
+  border-radius: 999px;
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  background: var(--surface); /* solid: a blur here would be recomputed every frame as things fly behind it */
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge), var(--shadow-lg);
+}
+.celebrate .coin,
+.celebrate .confetti,
+.celebrate .bill {
+  will-change: transform, opacity;
+}
+.celebrate.income .celebrate-amount {
+  color: var(--pos);
+}
+.celebrate.expense .celebrate-amount {
+  color: var(--critical);
+}
+.celebrate-amount small {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+.celebrate-ring {
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  border: 4px solid #eb5a34;
+}
+.coin {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  font-size: 0.7rem;
+  font-weight: 800;
+  color: #8a5a00;
+  background: radial-gradient(circle at 35% 30%, #fff3b0, #f5c542 55%, #d99a00);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.15);
+}
+.confetti {
+  border-radius: 3px;
+}
+.bill {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 24px;
+  border-radius: 5px;
+  font-size: 0.62rem;
+  font-weight: 800;
+  color: #0b5d3b;
+  background: linear-gradient(135deg, #b9f2cf, #6fd39d);
+  border: 1.5px solid #3fae74;
 }

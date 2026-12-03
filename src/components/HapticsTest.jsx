@@ -1,35 +1,33 @@
 import { Check, Vibrate } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
-import { HAPTIC_METHODS, METHOD_KEY, ensureTapSwitch, haptic, installHaptics } from '../lib/haptics'
-import { readPref, writePref } from '../lib/storage'
+import { HAPTIC_METHODS, METHOD_KEY, currentMethod, installHaptics } from '../lib/haptics'
+import { writePref } from '../lib/storage'
 
 const iosVersion = () => {
   const m = navigator.userAgent.match(/OS (\d+)_(\d+)/)
   return /iPhone|iPad|iPod/.test(navigator.userAgent) && m ? `${m[1]}.${m[2]}` : null
 }
 const installed = () => window.navigator.standalone === true || window.matchMedia('(display-mode: standalone)').matches
-const TAP = { tap: 'haptic-sw', tapHidden: 'haptic-sw-hidden' }
+// Each method gets its own test switch, styled the way that method hides it.
+const TEST_SWITCH = { tapHidden: 'haptic-test-hidden', tap: 'haptic-test-visible' }
 
-/** Settings → Haptics: find the method that ticks on this phone and keep it. */
+/** Settings → Haptics: compare the two methods on this phone and keep the better one. */
 export default function HapticsTest() {
-  const [chosen, setChosen] = useState(() => readPref(METHOD_KEY, 'tap'))
+  const [chosen, setChosen] = useState(currentMethod)
   const ios = iosVersion()
-
-  useEffect(() => {
-    ensureTapSwitch('tap')
-    ensureTapSwitch('tapHidden')
-  }, [])
 
   const choose = (m) => {
     writePref(METHOD_KEY, m)
     setChosen(m)
-    installHaptics() // apply right away
+    installHaptics() // restyles the shared switch right away
     toast.success('Haptics method saved', { description: HAPTIC_METHODS[m] })
   }
 
   return (
     <div className="haptics-test">
+      <input type="checkbox" switch="" id="haptic-test-hidden" className="haptic-sw-hidden" tabIndex={-1} aria-hidden="true" />
+      <input type="checkbox" switch="" id="haptic-test-visible" className="haptic-sw-visible" tabIndex={-1} aria-hidden="true" />
       <div className="settings-row static">
         <Vibrate size={20} />
         <span className="grow">
@@ -40,20 +38,13 @@ export default function HapticsTest() {
           </small>
         </span>
       </div>
-      <p className="hint">Method 4 is now the default on iPhone. If you don't feel ticks, tap “Test” on each and choose the one that works.</p>
+      <p className="hint">Every button ticks using the method marked “In use”. Tap “Test” several times on each to compare.</p>
       <ul className="haptics-methods">
         {Object.entries(HAPTIC_METHODS).map(([m, label]) => (
-          <li key={m} className={TAP[m] ? 'is-new' : ''}>
-            {TAP[m] ? (
-              // Your own tap lands on this label and flips the hidden switch – the way iOS allows.
-              <label htmlFor={TAP[m]} className="btn btn-ghost small" data-no-haptic>
-                Test
-              </label>
-            ) : (
-              <button data-no-haptic className="btn btn-ghost small" onClick={() => haptic(m === 'pointer' ? 'head' : m)}>
-                Test
-              </button>
-            )}
+          <li key={m}>
+            <label htmlFor={TEST_SWITCH[m]} className="btn btn-ghost small" data-no-haptic>
+              Test
+            </label>
             <span className="grow">{label}</span>
             <button data-no-haptic className={`btn small ${chosen === m ? 'btn-primary' : 'btn-ghost'}`} onClick={() => choose(m)} aria-pressed={chosen === m}>
               {chosen === m ? <Check size={15} /> : null} {chosen === m ? 'In use' : 'Use this'}

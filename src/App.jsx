@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import { Toaster } from 'sonner'
 import { EntrySheetProvider } from './components/EntrySheet'
 import BrandLoader from './components/BrandLoader'
+import Celebration from './components/Celebration'
 import Layout from './components/Layout'
 import UpdatePrompt from './components/UpdatePrompt'
 import { AuthProvider, useAuth } from './context/AuthContext'
@@ -16,7 +17,11 @@ import Overview from './pages/Overview'
 import Settings from './pages/Settings'
 
 // Charts (recharts) are heavy – only download them when Insights is opened.
-const Insights = lazy(() => import('./pages/Insights'))
+const loadInsights = () => import('./pages/Insights')
+const Insights = lazy(loadInsights)
+// Fetch it in the background shortly after start-up, so tapping Insights never waits on a download.
+// (waits a few seconds first, so parsing the chart library never competes with your first taps)
+if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => loadInsights()), 4000)
 
 function Splash() {
   return (
@@ -77,7 +82,9 @@ export default function App() {
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
         <Toasts />
+        <div className="status-strip" aria-hidden="true" />
         <UpdatePrompt />
+        <Celebration />
         {isConfigured ? (
           <AuthProvider>
             <BrowserRouter>

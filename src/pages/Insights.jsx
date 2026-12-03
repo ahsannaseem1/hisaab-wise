@@ -9,6 +9,7 @@ import { useTheme } from '../context/ThemeContext'
 import { money, monthLabel } from '../lib/format'
 import { PALETTE, seriesColor } from '../lib/palette'
 import { monthRange, summarize } from '../lib/stats'
+import Tick from '../components/Tick'
 
 const ink = {
   light: { grid: '#e6e5ef', axis: '#6b6a80', surface: '#ffffff', zero: '#b9b8c8' },
@@ -95,6 +96,7 @@ export default function Insights() {
             <button key={n} className={range === n ? 'active' : ''} onClick={() => setRange(n)}>
               {range === n && <motion.span layoutId="range-pill" className="segmented-pill" />}
               <span>{n} months</span>
+              <Tick />
             </button>
           ))}
         </div>

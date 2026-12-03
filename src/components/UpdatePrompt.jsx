@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { RefreshCw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
+import Tick from './Tick'
 
 const CHECK_EVERY = 30 * 60 * 1000 // also checks on launch and whenever the app comes back to the foreground
 
@@ -31,9 +32,11 @@ export default function UpdatePrompt() {
           </span>
           <button className="btn btn-primary small" disabled={updating} onClick={() => { setUpdating(true); updateServiceWorker(true) }}>
             <RefreshCw size={15} className={updating ? 'spin' : ''} /> Update
+            <Tick />
           </button>
           <button className="icon-btn small" onClick={() => setNeedRefresh(false)} aria-label="Later">
             ✕
+            <Tick />
           </button>
         </motion.div>
       )}

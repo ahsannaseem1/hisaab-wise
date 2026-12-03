@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Eye, LogIn } from 'lucide-react'
 import { useAuth } from '../context/AuthContext'
+import Tick from './Tick'
 
 /** Shown on every page in guest mode: sample data, nothing is saved. */
 export default function GuestBanner() {
@@ -14,6 +15,7 @@ export default function GuestBanner() {
       </span>
       <button className="btn btn-ghost small" onClick={signOut}>
         <LogIn size={15} /> Exit
+        <Tick />
       </button>
     </motion.div>
   )

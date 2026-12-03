@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import Tick from './Tick'
 
 const MOBILE = '(max-width: 720px)'
 
@@ -96,6 +97,7 @@ export default function Sheet({ open, onClose, title, children, wide = false }) 
               <h2>{title}</h2>
               <button className="icon-btn" onClick={onClose} aria-label="Close">
                 <X size={20} />
+                <Tick />
               </button>
             </header>
             <div className="sheet-body" ref={bodyRef}>

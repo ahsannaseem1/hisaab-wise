@@ -10,6 +10,7 @@ import { biometricAvailable, biometricLabel, passkeyErrorMessage } from '../lib/
 import { friendlyError } from '../lib/errors'
 import { checkUsername } from '../lib/validate'
 import { readPref, writePref } from '../lib/storage'
+import Tick from '../components/Tick'
 
 export default function Login() {
   const { signIn, signInWithPasskey, enterGuest } = useAuth()
@@ -49,6 +50,7 @@ export default function Login() {
   const faceIdButton = (primary) => (
     <motion.button type="button" whileTap={{ scale: 0.97 }} className={`btn ${primary ? 'btn-primary btn-lg' : 'btn-ghost'} faceid-btn`} onClick={faceId} disabled={bioBusy || busy}>
       {bioBusy ? <Loader2 className="spin" size={20} /> : <ScanFace size={20} />} Sign in with {label}
+      <Tick />
     </motion.button>
   )
 
@@ -136,6 +138,7 @@ export default function Login() {
           <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />
           <button type="button" className="icon-btn small" onClick={() => setShow((s) => !s)} aria-label={show ? 'Hide password' : 'Show password'}>
             {show ? <EyeOff size={18} /> : <Eye size={18} />}
+            <Tick />
           </button>
         </label>
 
@@ -149,10 +152,12 @@ export default function Login() {
 
         <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} className={`btn ${bio && setUpHere ? 'btn-ghost' : 'btn-primary'} btn-lg`} disabled={busy || bioBusy}>
           {busy ? <Loader2 className="spin" size={20} /> : 'Sign in'}
+          <Tick />
         </motion.button>
         {bio && !setUpHere && faceIdButton(false)}
         <button type="button" className="guest-link" onClick={enterGuest}>
           <UserRound size={16} /> Just looking? <strong>Try it as a guest</strong>
+          <Tick />
         </button>
         <p className="muted tiny">Private app · accounts are created by the owner only</p>
       </motion.form>

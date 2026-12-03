@@ -11,6 +11,8 @@ import { getCurrency, parseAmount } from '../lib/format'
 import { CATEGORY_ICONS } from '../lib/icons'
 import { PALETTE, nextPaletteColor } from '../lib/palette'
 import Sheet from './Sheet'
+import { sounds } from '../lib/sound'
+import Tick from './Tick'
 
 export default function CategorySheet({ open, category, onClose }) {
   return (
@@ -62,6 +64,7 @@ function CategoryForm({ category, onDone }) {
     setBusy(true)
     try {
       await remove('categories', category.id)
+      sounds.remove()
       toast.success(`Deleted ${category.name}`)
       onDone()
     } catch (err) {
@@ -92,6 +95,7 @@ function CategoryForm({ category, onDone }) {
               aria-pressed={color === p.light}
             >
               {color === p.light && <Check size={16} color="#fff" strokeWidth={3} />}
+              <Tick />
             </motion.button>
           ))}
         </div>
@@ -103,6 +107,7 @@ function CategoryForm({ category, onDone }) {
           {Object.entries(CATEGORY_ICONS).map(([k, Icon]) => (
             <motion.button whileTap={{ scale: 0.85 }} type="button" key={k} className={`icon-option ${icon === k ? 'active' : ''}`} onClick={() => setIcon(k)} aria-label={k} aria-pressed={icon === k}>
               <Icon size={18} />
+              <Tick />
             </motion.button>
           ))}
         </div>
@@ -124,10 +129,12 @@ function CategoryForm({ category, onDone }) {
         {category && (
           <button type="button" className={`btn btn-danger ${confirm ? 'confirm' : ''}`} onClick={del} disabled={busy}>
             <Trash2 size={18} /> {confirm ? 'Tap to confirm' : 'Delete'}
+            <Tick />
           </button>
         )}
         <motion.button whileTap={{ scale: 0.97 }} className="btn btn-primary grow" disabled={busy}>
           {busy ? <Loader2 className="spin" size={18} /> : category ? 'Save' : 'Add category'}
+          <Tick />
         </motion.button>
       </div>
     </form>

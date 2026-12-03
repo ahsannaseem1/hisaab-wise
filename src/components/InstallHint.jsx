@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Share, X } from 'lucide-react'
 import { useState } from 'react'
 import { readPref, writePref } from '../lib/storage'
+import Tick from './Tick'
 
 // iPhone/iPad Safari has no install prompt – explain the steps once, until installed or dismissed.
 const isIOS = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
@@ -38,10 +39,12 @@ export default function InstallHint() {
           {canShare && (
             <button className="install-share" onClick={openShare}>
               <Share size={16} /> Share
+              <Tick />
             </button>
           )}
           <button className="icon-btn small install-close" onClick={dismiss} aria-label="Dismiss">
             <X size={18} />
+            <Tick />
           </button>
         </motion.div>
       )}

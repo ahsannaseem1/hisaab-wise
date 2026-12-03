@@ -8,6 +8,7 @@ import { money, monthLabel } from '../lib/format'
 import { parseWorkbook } from '../lib/importExcel'
 import { nextPaletteColor } from '../lib/palette'
 import Sheet from './Sheet'
+import Tick from './Tick'
 
 export default function ImportSheet({ open, onClose }) {
   return (
@@ -133,6 +134,7 @@ function ImportFlow({ onDone }) {
           {busy ? <Loader2 className="spin" size={40} /> : <UploadCloud size={40} />}
           <strong>Choose your .xlsx file</strong>
           <span>One sheet per month, named like “Sep-26”. Sections: Personal, Family, Savings, Others, Loan and a “Salary Received” row.</span>
+          <Tick />
         </motion.button>
         <input ref={inputRef} type="file" accept=".xlsx,.xls,.xlsm" hidden onChange={(e) => onFile(e.target.files?.[0])} />
       </div>
@@ -186,9 +188,11 @@ function ImportFlow({ onDone }) {
       <div className="form-actions">
         <button type="button" className="btn btn-ghost" onClick={() => setSheets(null)} disabled={busy}>
           Choose another file
+          <Tick />
         </button>
         <motion.button whileTap={{ scale: 0.97 }} className="btn btn-primary grow" onClick={runImport} disabled={busy || !chosenCount}>
           {busy ? <Loader2 className="spin" size={18} /> : `Import ${chosenCount} month${chosenCount === 1 ? '' : 's'}`}
+          <Tick />
         </motion.button>
       </div>
     </div>

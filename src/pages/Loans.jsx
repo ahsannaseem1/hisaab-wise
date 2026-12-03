@@ -7,6 +7,7 @@ import { useEntrySheet } from '../components/EntrySheet'
 import { ListSkeleton } from '../components/Skeletons'
 import { useData } from '../context/DataContext'
 import { dayLabel, money, monthLabel } from '../lib/format'
+import Tick from '../components/Tick'
 
 export default function Loans() {
   const { loans, save, busy } = useData()
@@ -53,6 +54,7 @@ export default function Loans() {
         <h1 className="page-title">Loans</h1>
         <motion.button whileTap={{ scale: 0.95 }} className="btn btn-primary" onClick={() => open('loans')}>
           <Plus size={18} /> Add loan
+          <Tick />
         </motion.button>
       </div>
 
@@ -82,6 +84,7 @@ export default function Loans() {
           <button key={f} className={`tab-pill ${filter === f ? 'active' : ''}`} onClick={() => setFilter(f)}>
             {filter === f && <motion.span layoutId="loan-tab" className="tab-pill-bg" />}
             <span>{f[0].toUpperCase() + f.slice(1)}</span>
+            <Tick />
           </button>
         ))}
       </div>
@@ -92,6 +95,7 @@ export default function Loans() {
           <p>No loans {filter !== 'all' ? `marked ${filter}` : 'yet'}</p>
           <button className="btn btn-ghost" onClick={() => open('loans')}>
             Add a loan
+            <Tick />
           </button>
         </div>
       ) : (
@@ -118,6 +122,7 @@ export default function Loans() {
                           <motion.span key={l.status} initial={{ y: 8, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
                             {l.status}
                           </motion.span>
+                          <Tick />
                         </motion.button>
                       </span>
                     </div>

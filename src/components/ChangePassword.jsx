@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { friendlyError } from '../lib/errors'
 import { supabase } from '../lib/supabase'
 import Sheet from './Sheet'
+import Tick from './Tick'
 
 const RULES = [
   { test: (p) => p.length >= 8, label: 'At least 8 characters' },
@@ -24,6 +25,7 @@ export default function ChangePassword() {
           <small className="muted">Your Face ID sign-in keeps working</small>
         </span>
         <ChevronRight size={18} className="muted" />
+        <Tick />
       </button>
       <Sheet open={open} onClose={() => setOpen(false)} title="Change password">
         {open && <PasswordForm onDone={() => setOpen(false)} />}
@@ -104,11 +106,13 @@ function PasswordForm({ onDone }) {
       <Field id="pw-again" label="Type the new password again" value={again} onChange={setAgain} autoComplete="new-password" show={show} />
       <button type="button" className="btn btn-ghost small pw-show" onClick={() => setShow((s) => !s)}>
         {show ? <EyeOff size={16} /> : <Eye size={16} />} {show ? 'Hide passwords' : 'Show passwords'}
+        <Tick />
       </button>
       {error && <p className="form-error">{error}</p>}
       <div className="form-actions">
         <button type="submit" className="btn btn-primary grow" disabled={busy}>
           {busy ? <Loader2 className="spin" size={18} /> : 'Change password'}
+          <Tick />
         </button>
       </div>
     </form>

@@ -3,6 +3,7 @@ import { HandCoins, Plus, ReceiptText, TrendingUp } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useEntrySheet } from './EntrySheet'
+import Tick from './Tick'
 
 const ACTIONS = [
   { type: 'expenses', label: 'Expense', Icon: ReceiptText, tone: 'out' },
@@ -33,6 +34,7 @@ export default function AddMenu() {
         <motion.span animate={{ rotate: open ? 135 : 0 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }} style={{ display: 'grid' }}>
           <Plus size={26} strokeWidth={2.6} />
         </motion.span>
+        <Tick />
       </motion.button>
       {createPortal(
         <AnimatePresence>
@@ -55,6 +57,7 @@ export default function AddMenu() {
                       <Icon size={22} />
                     </span>
                     <span>{label}</span>
+                    <Tick />
                   </motion.button>
                 ))}
               </div>

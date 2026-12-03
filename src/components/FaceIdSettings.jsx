@@ -5,6 +5,7 @@ import { biometricAvailable, biometricLabel, passkeyErrorMessage } from '../lib/
 import { registerFaceId } from '../lib/faceId'
 import { readPref, writePref } from '../lib/storage'
 import { supabase } from '../lib/supabase'
+import Tick from './Tick'
 
 const when = (iso) => (iso ? new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '')
 
@@ -86,6 +87,7 @@ export default function FaceIdSettings() {
                   </span>
                   <button className={`btn btn-danger small ${confirmId === k.id ? 'confirm' : ''}`} onClick={() => remove(k.id)} disabled={busy}>
                     <Trash2 size={15} /> {confirmId === k.id ? 'Confirm' : 'Remove'}
+                    <Tick />
                   </button>
                 </li>
               ))}
@@ -98,6 +100,7 @@ export default function FaceIdSettings() {
               <button className="btn btn-primary faceid-add" onClick={add} disabled={busy}>
                 {busy ? <Loader2 className="spin" size={18} /> : <ScanFace size={18} />}
                 {keys.length && readPref('pl:hasPasskey', false) ? `Add another ${label}` : `Turn on ${label} for this device`}
+                <Tick />
               </button>
             )
           )}

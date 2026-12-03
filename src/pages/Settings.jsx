@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun } from 'lucide-react'
+import { ChevronRight, FileSpreadsheet, LogOut, Moon, Plus, RefreshCw, Sun, Volume2, VolumeX } from 'lucide-react'
 import { Suspense, lazy, useState } from 'react'
 import CategoryIcon from '../components/CategoryIcon'
 import CategorySheet from '../components/CategorySheet'
@@ -12,7 +12,9 @@ import { useTheme } from '../context/ThemeContext'
 import { displayName } from '../lib/auth'
 import { money } from '../lib/format'
 import { checkCurrency } from '../lib/validate'
+import { setSoundsOn, sounds, soundsOn } from '../lib/sound'
 import { toast } from 'sonner'
+import Tick from '../components/Tick'
 
 // The Excel reader is large – only download it when Import is opened.
 const ImportSheet = lazy(() => import('../components/ImportSheet'))
@@ -21,6 +23,7 @@ function Switch({ checked, onChange, label }) {
   return (
     <button type="button" role="switch" aria-checked={checked} aria-label={label} className={`switch ${checked ? 'on' : ''}`} onClick={() => onChange(!checked)}>
       <motion.span layout className="switch-knob" transition={{ type: 'spring', stiffness: 600, damping: 32 }} />
+      <Tick />
     </button>
   )
 }
@@ -32,6 +35,7 @@ export default function Settings() {
   const [catSheet, setCatSheet] = useState({ open: false, category: null })
   const [importOpen, setImportOpen] = useState(false)
   const [currency, setCurrency] = useState(savedCurrency)
+  const [sound, setSound] = useState(soundsOn)
 
   return (
     <div className="page settings">
@@ -42,6 +46,7 @@ export default function Settings() {
           <h3>Categories & budgets</h3>
           <button className="btn btn-ghost small" onClick={() => setCatSheet({ open: true, category: null })}>
             <Plus size={16} /> Add
+            <Tick />
           </button>
         </div>
         <ul className="settings-list">
@@ -54,6 +59,7 @@ export default function Settings() {
                   <small className="muted">{c.budget ? `Budget ${money(c.budget)} / month` : 'No budget'}</small>
                 </span>
                 <ChevronRight size={18} className="muted" />
+                <Tick />
               </button>
             </li>
           ))}
@@ -69,6 +75,22 @@ export default function Settings() {
               <strong>Dark mode</strong>
             </span>
             <Switch checked={theme === 'dark'} onChange={toggle} label="Dark mode" />
+          </div>
+          <div className="settings-row static">
+            {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
+            <span className="grow">
+              <strong>Sounds</strong>
+              <small className="muted">Taps and celebrations. Follows your iPhone's silent switch.</small>
+            </span>
+            <Switch
+              checked={sound}
+              onChange={(v) => {
+                setSoundsOn(v)
+                setSound(v)
+                if (v) sounds.success()
+              }}
+              label="Sounds"
+            />
           </div>
           <div className="settings-row static">
             <span className="grow">
@@ -113,6 +135,7 @@ export default function Settings() {
               <small className="muted">Bring in your monthly sheets (Nov-25, Dec-25…)</small>
             </span>
             <ChevronRight size={18} className="muted" />
+            <Tick />
           </button>
           <button className="settings-row" onClick={refresh} disabled={refreshing}>
             <RefreshCw size={20} className={refreshing ? 'spin' : ''} />
@@ -120,6 +143,7 @@ export default function Settings() {
               <strong>Sync now</strong>
               <small className="muted">Reload the latest data from the cloud</small>
             </span>
+            <Tick />
           </button>
         </div>
       </motion.section>
@@ -146,6 +170,7 @@ export default function Settings() {
             <span className="grow">
               <strong>{isGuest ? 'Exit guest mode' : 'Sign out'}</strong>
             </span>
+            <Tick />
           </button>
         </div>
       </motion.section>

@@ -1,7 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, ChevronRight, Inbox, Search, TrendingUp, X } from 'lucide-react'
-import { useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { memo, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import BalanceCard from '../components/BalanceCard'
 import CategoryIcon from '../components/CategoryIcon'
 import { useEntrySheet } from '../components/EntrySheet'
@@ -13,8 +13,31 @@ import { useTheme } from '../context/ThemeContext'
 import { money, todayISO } from '../lib/format'
 import { seriesColor } from '../lib/palette'
 import { budgetState } from '../lib/stats'
+import Tick from '../components/Tick'
 
 const PAGE = 40 // rows rendered at a time – keeps long months fast
+
+/** One transaction. Memoised: adding an entry re-draws only the new row, not all of them. */
+const Row = memo(function Row({ r, cat, i, onOpen }) {
+  return (
+    <li className={i < 14 ? 'row-in' : ''} style={i < 14 ? { '--i': i } : undefined}>
+      <button className="cell" onClick={() => onOpen(r._type, r)}>
+        {r._type === 'incomes' ? <CategoryIcon Icon={TrendingUp} color="#008300" size={38} /> : <CategoryIcon icon={cat?.icon} color={cat?.color} size={38} />}
+        <span className="cell-main">
+          <span className="cell-title">{r.title}</span>
+          <span className="cell-sub">{r._type === 'incomes' ? 'Income' : cat?.name}</span>
+        </span>
+        <span className={`cell-amount tabular ${r._type === 'incomes' ? 'pos' : ''}`}>
+          {r._type === 'incomes' ? '+' : '−'}
+          {money(r.amount)}
+        </span>
+        <Tick />
+      </button>
+    </li>
+  )
+},
+// rows are rebuilt as new objects on every update, so compare what's actually shown
+(a, b) => a.r.id === b.r.id && a.r.amount === b.r.amount && a.r.title === b.r.title && a.r._type === b.r._type && a.cat === b.cat && a.i === b.i && a.onOpen === b.onOpen)
 
 function dayHeading(iso) {
   const today = todayISO()
@@ -31,6 +54,7 @@ export default function Overview() {
   const { categories, summary, busy } = useData()
   const { theme } = useTheme()
   const { open } = useEntrySheet()
+  const navigate = useNavigate()
   const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
@@ -101,9 +125,10 @@ export default function Overview() {
       <section className="ov-section rise" style={{ '--d': 1 }}>
         <div className="section-title">
           <h2>Categories</h2>
-          <Link to="/settings" className="section-link">
+          <button type="button" role="link" className="section-link" onClick={() => navigate('/settings')}>
             Manage <ChevronRight size={15} />
-          </Link>
+            <Tick />
+          </button>
         </div>
         <div className="carousel">
           {categories.map((c) => {
@@ -123,6 +148,7 @@ export default function Overview() {
                 ) : (
                   <small className="muted">{summary.spent ? `${Math.round((spent / summary.spent) * 100)}% of spending` : 'No spending'}</small>
                 )}
+                <Tick />
               </button>
             )
           })}
@@ -134,6 +160,7 @@ export default function Overview() {
           <h2>Transactions</h2>
           <button className={`icon-btn small ${searching ? 'on' : ''}`} onClick={() => (setSearching((s) => !s), setQuery(''))} aria-label={searching ? 'Close search' : 'Search transactions'}>
             {searching ? <X size={17} /> : <Search size={17} />}
+            <Tick />
           </button>
         </div>
         <AnimatePresence initial={false}>
@@ -149,6 +176,7 @@ export default function Overview() {
             <button key={t.id} role="tab" aria-selected={filter === t.id} className={`filter ${filter === t.id ? 'active' : ''}`} onClick={() => setFilterReset(t.id)}>
               {filter === t.id && <motion.span layoutId="filter-pill" className="filter-pill" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
               <span>{t.name}</span>
+              <Tick />
             </button>
           ))}
         </div>
@@ -160,6 +188,7 @@ export default function Overview() {
             {!query && (
               <button className="btn btn-ghost" onClick={() => open(filter === 'income' ? 'incomes' : 'expenses', null, { categoryId: catById[filter] ? filter : undefined })}>
                 {filter === 'income' ? 'Add income' : 'Add an expense'}
+                <Tick />
               </button>
             )}
           </div>
@@ -173,23 +202,8 @@ export default function Overview() {
                 </div>
                 <ul className="group">
                   {g.rows.map((r) => {
-                    const cat = catById[r.category_id]
                     const i = rowIndex++
-                    return (
-                      <li key={r.id} className={i < 14 ? 'row-in' : ''} style={i < 14 ? { '--i': i } : undefined}>
-                        <button className="cell" onClick={() => open(r._type, r)}>
-                          {r._type === 'incomes' ? <CategoryIcon Icon={TrendingUp} color="#008300" size={38} /> : <CategoryIcon icon={cat?.icon} color={cat?.color} size={38} />}
-                          <span className="cell-main">
-                            <span className="cell-title">{r.title}</span>
-                            <span className="cell-sub">{r._type === 'incomes' ? 'Income' : cat?.name}</span>
-                          </span>
-                          <span className={`cell-amount tabular ${r._type === 'incomes' ? 'pos' : ''}`}>
-                            {r._type === 'incomes' ? '+' : '−'}
-                            {money(r.amount)}
-                          </span>
-                        </button>
-                      </li>
-                    )
+                    return <Row key={r.id} r={r} cat={catById[r.category_id]} i={i} onOpen={open} />
                   })}
                 </ul>
               </div>
@@ -197,6 +211,7 @@ export default function Overview() {
             {rows.length > limit && (
               <button className="btn btn-ghost show-more" onClick={() => setLimit((l) => l + PAGE)}>
                 Show more ({rows.length - limit} left)
+                <Tick />
               </button>
             )}
           </>

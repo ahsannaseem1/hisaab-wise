@@ -5,6 +5,8 @@ import { toast } from 'sonner'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import AmountInput from './AmountInput'
+import { celebrate } from '../lib/celebrate'
+import { sounds } from '../lib/sound'
 import { cleanAmount } from '../lib/amount'
 import { MAX_AMOUNT } from '../lib/errors'
 import { checkDate, checkTitle } from '../lib/validate'
@@ -12,6 +14,7 @@ import { defaultDateFor, getCurrency, monthLabel, money, parseAmount, todayISO }
 import { iconFor } from '../lib/icons'
 import { seriesColor } from '../lib/palette'
 import Sheet from './Sheet'
+import Tick from './Tick'
 
 const TYPES = [
   { key: 'expenses', label: 'Expense', dateCol: 'spent_on' },
@@ -86,6 +89,11 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
       if (type === 'expenses') base.category_id = categoryId
       if (type === 'loans') base.status = status
       await save(type, base)
+      // The funky moment: new income / expense → celebration; loans and edits → gentle chime
+      const celebrating = !row && (type === 'incomes' || type === 'expenses')
+      // start just after the save has re-drawn the page, so the two don't compete for the same frames
+      if (celebrating) setTimeout(() => celebrate(type === 'incomes' ? 'income' : 'expense', n), 90)
+      else sounds.success()
       // Saved into a month that isn't on screen? Say where it went and offer to jump there.
       const savedMonth = date.slice(0, 7)
       if (savedMonth !== month)
@@ -94,7 +102,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
           action: { label: `Show ${monthLabel(savedMonth, 'name')}`, onClick: () => setMonth(savedMonth) },
           duration: 8000,
         })
-      else toast.success(`${row ? 'Updated' : 'Added'} ${title.trim()}`, { description: money(n) })
+      else if (!celebrating) toast.success(`${row ? 'Updated' : 'Added'} ${title.trim()}`, { description: money(n) }) // the celebration already says it
       onDone()
     } catch (err) {
       setError(err.message)
@@ -108,6 +116,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
     setBusy(true)
     try {
       await remove(type, row.id)
+      sounds.remove()
       toast.success(`Deleted ${row.title}`)
       onDone()
     } catch (err) {
@@ -135,6 +144,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
             >
               {type === t.key && <motion.span layoutId="seg-pill" className="segmented-pill" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
               <span>{t.label}</span>
+              <Tick />
             </button>
           ))}
         </div>
@@ -166,6 +176,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
                 }}
               >
                 {s.title}
+                <Tick />
               </motion.button>
             ))}
           </div>
@@ -192,6 +203,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
                     aria-pressed={active}
                   >
                     <Icon size={16} /> {c.name}
+                    <Tick />
                   </motion.button>
                 )
               })}
@@ -208,6 +220,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
               ].map(({ v, label, Icon }) => (
                 <button type="button" key={v} className={`status-option ${v} ${status === v ? 'active' : ''}`} onClick={() => setStatus(v)} aria-pressed={status === v}>
                   <Icon size={16} /> {label}
+                  <Tick />
                 </button>
               ))}
             </div>
@@ -232,10 +245,12 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
         {row && (
           <motion.button whileTap={{ scale: 0.95 }} type="button" className={`btn btn-danger ${confirmDelete ? 'confirm' : ''}`} onClick={doDelete} disabled={busy}>
             <Trash2 size={18} /> {confirmDelete ? 'Tap to confirm' : 'Delete'}
+            <Tick />
           </motion.button>
         )}
         <motion.button whileTap={{ scale: 0.97 }} type="submit" className="btn btn-primary grow" disabled={busy}>
           {busy ? <Loader2 className="spin" size={18} /> : row ? 'Save changes' : `Add ${meta.label.toLowerCase()}`}
+          <Tick />
         </motion.button>
       </div>
     </form>
