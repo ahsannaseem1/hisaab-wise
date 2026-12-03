@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Eye, EyeOff, Loader2, Lock, ScanFace, User, UserRound } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { ThemeToggle } from '../components/Layout'
 import InstallHint from '../components/InstallHint'
 import Logo, { LogoMark } from '../components/Logo'
@@ -29,8 +29,60 @@ export default function Login() {
     biometricAvailable().then(setBio)
   }, [])
 
+  // ── Passkey autofill ("conditional mediation") ──
+  // Tapping the Username field shows your account above the keyboard; picking it goes straight to
+  // Face ID / fingerprint. Unlike a button-started passkey request, the system's "Use Passkey" sheet
+  // never appears. The request waits in the background while the login screen is open.
+  const userRef = useRef(null)
+  const condRef = useRef(null)
+  const [autofill, setAutofill] = useState(false) // this browser supports passkey autofill
+  const [pickHint, setPickHint] = useState(false)
+  const startAutofill = useCallback(() => {
+    condRef.current?.abort()
+    const ac = new AbortController()
+    condRef.current = ac
+    signInWithPasskey({ options: { mediation: 'conditional', signal: ac.signal } })
+      .then(({ error }) => {
+        if (ac.signal.aborted) return
+        if (!error) return writePref('pl:hasPasskey', true)
+        const msg = passkeyErrorMessage(error, label)
+        const retry = !msg || error?.code === 'webauthn_challenge_expired'
+        if (msg && !retry) {
+          setError(msg)
+          setShake((n) => n + 1)
+        }
+        // cancelled Face ID / challenge expired: be ready again for the next try
+        if (retry || error?.code === 'webauthn_credential_not_found') setTimeout(() => !ac.signal.aborted && startAutofill(), 400)
+      })
+      .catch(() => {})
+  }, [signInWithPasskey, label])
+  useEffect(() => {
+    let alive = true
+    let renew
+    const PKC = window.PublicKeyCredential
+    Promise.resolve(PKC?.isConditionalMediationAvailable?.() ?? false)
+      .catch(() => false)
+      .then((ok) => {
+        if (!alive || !ok) return
+        setAutofill(true)
+        startAutofill()
+        renew = setInterval(startAutofill, 4 * 60 * 1000) // the server's challenge lasts 5 minutes
+      })
+    return () => {
+      alive = false
+      clearInterval(renew)
+      condRef.current?.abort()
+    }
+  }, [startAutofill])
+
   const faceId = async () => {
     setError('')
+    if (autofill) {
+      // open the keyboard on the Username field: your account is offered above it (no extra sheet)
+      userRef.current?.focus()
+      setPickHint(true)
+      return
+    }
     setBioBusy(true)
     let error
     try {
@@ -121,8 +173,9 @@ export default function Login() {
         <label className="login-field">
           <User size={18} />
           <input
+            ref={userRef}
             type="text"
-            autoComplete="username"
+            autoComplete="username webauthn"
             autoCapitalize="none"
             autoCorrect="off"
             spellCheck={false}
@@ -130,9 +183,17 @@ export default function Login() {
             aria-label="Username"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
+            onBlur={() => setPickHint(false)}
             required
           />
         </label>
+        <AnimatePresence>
+          {pickHint && (
+            <motion.p className="hint pick-hint" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+              <ScanFace size={14} /> Tap your account above the keyboard to use {label}
+            </motion.p>
+          )}
+        </AnimatePresence>
         <label className="login-field">
           <Lock size={18} />
           <input type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={password} onChange={(e) => setPassword(e.target.value)} required />

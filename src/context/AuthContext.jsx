@@ -61,7 +61,7 @@ export function AuthProvider({ children }) {
   }, [])
 
   const signIn = (email, password) => supabase.auth.signInWithPassword({ email, password })
-  const signInWithPasskey = () => supabase.auth.signInWithPasskey()
+  const signInWithPasskey = (opts) => supabase.auth.signInWithPasskey(opts)
   // Only sign out this device – your phone stays signed in when you sign out on the laptop.
   const signOut = () => {
     if (guest) {
