@@ -5,6 +5,7 @@ import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import { RefreshPill } from './BrandLoader'
 import { Avatar } from './Greeting'
+import AddMenu from './AddMenu'
 import PasskeyOffer from './PasskeyOffer'
 import { useEntrySheet } from './EntrySheet'
 import { useData } from '../context/DataContext'
@@ -113,40 +114,37 @@ export default function Layout() {
         <AnimatePresence mode="wait">
           <motion.div
             key={location.pathname}
-            initial={{ opacity: 0, y: 16, filter: 'blur(4px)' }}
-            animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-            exit={{ opacity: 0, y: -10, filter: 'blur(4px)' }}
-            transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
           >
             {outlet}
           </motion.div>
         </AnimatePresence>
       </main>
 
-      <motion.button
-        className="fab"
-        onClick={() => open('expenses')}
-        aria-label="Add entry"
-        initial={{ scale: 0, rotate: -90 }}
-        animate={{ scale: 1, rotate: 0 }}
-        whileTap={{ scale: 0.88 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 20, delay: 0.2 }}
-      >
-        <Plus size={28} strokeWidth={2.5} />
-      </motion.button>
 
-      <nav className="tabbar">
-        {NAV.map(({ to, label, Icon }) => (
-          <NavLink key={to} to={to} end className="tab" onClick={() => onNav(to)}>
-            {({ isActive }) => (
-              <>
-                {isActive && <motion.span layoutId="tab-active" className="tab-active" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                <Icon size={21} />
-                <span>{label}</span>
-              </>
-            )}
-          </NavLink>
-        ))}
+      <nav className="tabbar" aria-label="Main">
+        {[NAV[0], NAV[1], null, NAV[2], NAV[3]].map((item) =>
+          item ? (
+            <NavLink key={item.to} to={item.to} end className="tab" onClick={() => onNav(item.to)}>
+              {({ isActive }) => (
+                <>
+                  {isActive && <motion.span layoutId="tab-active" className="tab-active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+                  <motion.span className="tab-icon" animate={{ y: isActive ? -1 : 0, scale: isActive ? 1.08 : 1 }} transition={{ type: 'spring', stiffness: 500, damping: 30 }}>
+                    <item.Icon size={21} />
+                  </motion.span>
+                  <span>{item.label}</span>
+                </>
+              )}
+            </NavLink>
+          ) : (
+            <div key="add" className="tab-add-slot">
+              <AddMenu />
+            </div>
+          ),
+        )}
       </nav>
     </div>
   )

@@ -5,6 +5,7 @@ import CategoryIcon from '../components/CategoryIcon'
 import CategorySheet from '../components/CategorySheet'
 import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
+import HapticsTest from '../components/HapticsTest'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
@@ -98,6 +99,7 @@ export default function Settings() {
               aria-label="Currency symbol"
             />
           </div>
+          <HapticsTest />
         </div>
       </motion.section>
 

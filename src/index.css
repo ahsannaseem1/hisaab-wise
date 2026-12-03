@@ -2532,3 +2532,640 @@ body::before {
     display: none;
   }
 }
+
+/* ═════════════════════════ REVAMP · iOS 26 native ═════════════════════════
+   Performance rules: animate only transform/opacity; blur only on bars, menus and sheets. */
+
+/* Cards: near-solid (no blur per card – the main cause of scroll/swipe lag on iPhone) */
+.card {
+  background: color-mix(in oklab, var(--surface) 88%, transparent);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Instant, springy press feedback on everything tappable (GPU-only) */
+.btn,
+.icon-btn,
+.chip,
+.cell,
+.ccard,
+.filter,
+.settings-row,
+.cat-option,
+.status-option,
+.bstat {
+  transition: transform 0.18s cubic-bezier(0.2, 0.9, 0.3, 1.4), background-color 0.2s, opacity 0.2s;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn:active,
+.icon-btn:active,
+.chip:active,
+.cell:active,
+.ccard:active,
+.filter:active,
+.settings-row:not(.static):active,
+.cat-option:active,
+.status-option:active,
+button.bstat:active {
+  transform: scale(0.96);
+  transition-duration: 0.08s;
+}
+button:disabled,
+.icon-btn:disabled {
+  opacity: 0.35;
+}
+
+/* Entrance animations (CSS, compositor-only) */
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+.rise {
+  animation: rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--d, 0) * 70ms + 60ms);
+}
+.row-in {
+  animation: rise 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(var(--i, 0) * 28ms + 140ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rise,
+  .row-in {
+    animation: none;
+  }
+}
+
+/* ── Page frame ── */
+.page {
+  gap: 18px;
+}
+.main {
+  padding-bottom: calc(var(--tabbar-h) + 48px + env(safe-area-inset-bottom));
+}
+.greeting-name {
+  font-size: 2.1rem;
+}
+
+/* ── Month header ── */
+.month-switcher {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.month-switcher .icon-btn {
+  width: 36px;
+  height: 36px;
+}
+.month-label {
+  min-width: 0;
+}
+.month-label span {
+  font-size: 1.15rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ── Balance card (swipeable pager) ── */
+.pager {
+  position: relative;
+  margin: -14px -16px;
+  padding: 14px 16px 22px;
+  overflow: hidden; /* the sliding cards stay inside */
+}
+.balance {
+  position: relative;
+  overflow: hidden;
+  padding: 22px 20px 18px;
+  border-radius: 30px;
+  color: #fff;
+  background: var(--grad);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 22px 44px -22px color-mix(in oklab, var(--accent) 85%, transparent);
+  touch-action: pan-y;
+  cursor: grab;
+  will-change: transform;
+  container-type: inline-size;
+  user-select: none;
+}
+.balance:active {
+  cursor: grabbing;
+}
+.balance-shine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(120% 80% at 0% 0%, rgba(255, 255, 255, 0.28), transparent 55%), radial-gradient(80% 70% at 100% 100%, rgba(255, 255, 255, 0.12), transparent 60%);
+}
+.balance-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  position: relative;
+}
+.balance-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.balance-hint {
+  display: inline-flex;
+  opacity: 0.6;
+}
+.balance-value {
+  position: relative;
+  margin: 6px 0 14px;
+  font-size: clamp(1.6rem, 12cqi, 3rem);
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.balance-bar {
+  position: relative;
+  height: 7px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: rgba(255, 255, 255, 0.24);
+}
+.balance-bar span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #fff;
+  transform-origin: left center;
+}
+.balance-sub {
+  position: relative;
+  margin-top: 8px;
+  font-size: 0.8rem;
+  opacity: 0.88;
+}
+.balance-cta {
+  position: relative;
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 99px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.2);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.balance-stats {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 16px;
+}
+.bstat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 10px 10px 9px;
+  border-radius: 18px;
+  text-align: left;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.15);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  container-type: inline-size;
+}
+.bstat small {
+  font-size: 0.7rem;
+  opacity: 0.85;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bstat strong {
+  font-size: clamp(0.72rem, 13cqi, 0.98rem);
+  white-space: nowrap;
+}
+.bstat-icon {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+/* ── Overview sections ── */
+.ov-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.section-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px;
+}
+.section-title h2 {
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+.section-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+.icon-btn.on {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.ov-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow: hidden;
+}
+.ov-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 14px;
+  border-radius: 18px;
+  font-size: 0.86rem;
+  color: var(--warning);
+  background: color-mix(in oklab, var(--warning) 12%, var(--surface));
+}
+.ov-alert.over {
+  color: var(--critical);
+  background: color-mix(in oklab, var(--critical) 11%, var(--surface));
+}
+.ov-alert svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
+/* Category carousel – native momentum scrolling with snap */
+.carousel {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0 16px;
+  margin: 0 -16px;
+  padding: 2px 16px 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+.carousel::-webkit-scrollbar {
+  display: none;
+}
+.ccard {
+  scroll-snap-align: start;
+  flex: 0 0 152px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: 22px;
+  text-align: left;
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge), 0 6px 20px -14px rgba(60, 40, 160, 0.35);
+  container-type: inline-size;
+}
+.ccard.active {
+  border-color: var(--c);
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--c) 35%, transparent), 0 10px 24px -14px var(--c);
+}
+.ccard-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-2);
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ccard-value {
+  font-size: clamp(0.85rem, 11.5cqi, 1.12rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.ccard small {
+  font-size: 0.72rem;
+}
+.ccard-track {
+  position: relative;
+  width: 100%;
+  height: 6px;
+  border-radius: 99px;
+  overflow: hidden;
+  background: var(--fill-strong);
+}
+.ccard-track span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--c);
+  transform-origin: left;
+  transition: transform 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ccard-track.near span {
+  background: var(--warning);
+}
+.ccard-track.over span {
+  background: var(--critical);
+}
+
+/* Filters: sliding capsule */
+.filters {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  margin: 0 -16px;
+  padding: 2px 16px;
+  scrollbar-width: none;
+}
+.filters::-webkit-scrollbar {
+  display: none;
+}
+.filter {
+  position: relative;
+  flex-shrink: 0;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: 99px;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--muted);
+  background: var(--fill);
+}
+.filter.active {
+  color: #fff;
+  background: transparent;
+}
+.filter > span:not(.filter-pill) {
+  position: relative; /* text above the sliding pill (the pill itself stays absolute) */
+}
+.filter-pill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--grad);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+.search {
+  overflow: hidden;
+}
+
+/* Transactions grouped by day – iOS inset grouped list */
+.day {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.day-head {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 6px 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+.day-head span:first-child {
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+.group {
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-edge), 0 6px 20px -16px rgba(60, 40, 160, 0.3);
+}
+.group li + li .cell::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 60px;
+  right: 12px;
+  height: 1px;
+  background: var(--border);
+  opacity: 0.7;
+}
+.cell {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px;
+  border-radius: 18px;
+  text-align: left;
+}
+.cell:hover {
+  background: var(--fill);
+}
+.cell-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cell-title {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-sub {
+  font-size: 0.78rem;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.cell-amount {
+  flex-shrink: 0;
+  font-weight: 700;
+}
+.cell-amount.pos {
+  color: var(--pos);
+}
+.show-more {
+  align-self: center;
+}
+@media (max-width: 380px) {
+  .cell-amount {
+    font-size: 0.88rem;
+  }
+}
+
+/* ── Tab bar: 5 slots, raised centre "+" ── */
+.tabbar {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+}
+.tab-icon {
+  display: grid;
+}
+.tab-add-slot {
+  display: grid;
+  place-items: center;
+}
+.tab-add {
+  position: relative;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  margin-top: -26px;
+  border-radius: 50%;
+  color: #fff;
+  background: var(--grad);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), 0 0 0 5px var(--glass-strong), 0 14px 28px -10px var(--accent);
+}
+.addmenu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 25; /* under the tab bar, so the + (now ×) stays visible to close the menu */
+  background: rgba(14, 10, 40, 0.32);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.addmenu {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--tabbar-h) + 46px + env(safe-area-inset-bottom));
+  translate: -50% 0;
+  z-index: 41;
+  display: flex;
+  gap: 14px;
+}
+.addmenu-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  width: 84px;
+  padding: 14px 8px 12px;
+  border-radius: 24px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text);
+  background: var(--glass-strong);
+  border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-edge), var(--shadow-lg);
+}
+.addmenu-icon {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 16px;
+  color: #fff;
+}
+.addmenu-icon.out {
+  background: linear-gradient(135deg, #eb6834, #e34948);
+}
+.addmenu-icon.in {
+  background: linear-gradient(135deg, #1baf7a, #008300);
+}
+.addmenu-icon.loan {
+  background: linear-gradient(135deg, #6d5dfc, #c04bd8);
+}
+
+/* ── Settings: iOS grouped lists with coloured icon tiles ── */
+.settings .card {
+  padding: 6px;
+}
+.settings .card > h3,
+.settings .section-head {
+  padding: 10px 12px 6px;
+}
+.settings .card > h3,
+.settings .section-head h3 {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.settings-row {
+  border-radius: 16px;
+}
+.settings-row > svg:first-child {
+  box-sizing: content-box;
+  flex-shrink: 0;
+  padding: 7px;
+  border-radius: 10px;
+  color: #fff;
+  background: var(--grad);
+}
+.settings-row.danger > svg:first-child {
+  background: var(--critical);
+}
+
+/* Haptics test */
+.haptics-test {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 6px;
+}
+.haptics-test .hint {
+  padding: 0 12px;
+}
+.haptics-methods {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.haptics-methods li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 10px;
+  border-radius: 14px;
+  font-size: 0.84rem;
+  background: var(--fill);
+}
+.haptics-methods .grow {
+  flex: 1;
+  min-width: 0;
+}
+.haptic-test-switch {
+  width: 46px;
+  height: 28px;
+  flex-shrink: 0;
+  accent-color: var(--accent);
+}
+/* Method 2's switch must be rendered (not display:none) but invisible and untouchable */
+.haptic-switch-visible {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  opacity: 0.01;
+  pointer-events: none;
+}

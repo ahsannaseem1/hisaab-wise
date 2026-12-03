@@ -1,122 +1,94 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { AlertTriangle, ArrowDownLeft, ArrowUpRight, HandCoins, Inbox, Search, TrendingUp } from 'lucide-react'
+import { AlertTriangle, ChevronRight, Inbox, Search, TrendingUp, X } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import AnimatedNumber from '../components/AnimatedNumber'
+import { Link } from 'react-router-dom'
+import BalanceCard from '../components/BalanceCard'
 import CategoryIcon from '../components/CategoryIcon'
 import { useEntrySheet } from '../components/EntrySheet'
 import Greeting from '../components/Greeting'
 import MonthSwitcher from '../components/MonthSwitcher'
-import useSwipe from '../components/useSwipe'
-import { haptic } from '../lib/haptics'
-import ProgressBar from '../components/ProgressBar'
 import { OverviewSkeleton } from '../components/Skeletons'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
-import { dayLabel, money, monthLabel } from '../lib/format'
+import { money, todayISO } from '../lib/format'
 import { seriesColor } from '../lib/palette'
 import { budgetState } from '../lib/stats'
 
-const stagger = { show: { transition: { staggerChildren: 0.05 } } }
-const item = { hidden: { opacity: 0, y: 14 }, show: { opacity: 1, y: 0, transition: { type: 'spring', stiffness: 300, damping: 26 } } }
+const PAGE = 40 // rows rendered at a time – keeps long months fast
+
+function dayHeading(iso) {
+  const today = todayISO()
+  const y = new Date()
+  y.setDate(y.getDate() - 1)
+  const yesterday = `${y.getFullYear()}-${String(y.getMonth() + 1).padStart(2, '0')}-${String(y.getDate()).padStart(2, '0')}`
+  if (iso === today) return 'Today'
+  if (iso === yesterday) return 'Yesterday'
+  const [yy, mm, dd] = iso.split('-').map(Number)
+  return new Date(yy, mm - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })
+}
 
 export default function Overview() {
-  const { categories, summary, month, monthDir, stepMonth, deductLoans, loading, busy } = useData()
-  const swipe = useSwipe({ onLeft: () => (haptic(), stepMonth(1)), onRight: () => (haptic(), stepMonth(-1)) })
+  const { categories, summary, busy } = useData()
   const { theme } = useTheme()
   const { open } = useEntrySheet()
-  const [tab, setTab] = useState('all')
+  const [filter, setFilter] = useState('all')
   const [query, setQuery] = useState('')
+  const [searching, setSearching] = useState(false)
+  const [limit, setLimit] = useState(PAGE)
 
   const catById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories])
-  const spentPct = summary.income ? Math.min(1, (summary.spent + (deductLoans ? summary.loansPaid : 0)) / summary.income) : 0
 
   const alerts = categories
     .filter((c) => c.budget)
     .map((c) => ({ c, ...budgetState(summary.byCategory[c.id] || 0, c.budget), spent: summary.byCategory[c.id] || 0 }))
     .filter((a) => a.level === 'over' || a.level === 'near')
 
-  const list = useMemo(() => {
+  const rows = useMemo(() => {
     const q = query.trim().toLowerCase()
-    let rows
-    if (tab === 'income') rows = summary.incomes.map((r) => ({ ...r, _type: 'incomes', _date: r.received_on }))
-    else rows = summary.expenses.filter((e) => tab === 'all' || e.category_id === tab).map((r) => ({ ...r, _type: 'expenses', _date: r.spent_on }))
-    if (q) rows = rows.filter((r) => r.title.toLowerCase().includes(q))
-    return rows
-  }, [tab, query, summary])
+    const inc = summary.incomes.map((r) => ({ ...r, _type: 'incomes', _date: r.received_on }))
+    const ex = summary.expenses.map((r) => ({ ...r, _type: 'expenses', _date: r.spent_on }))
+    let list = filter === 'income' ? inc : filter === 'all' ? [...ex, ...inc] : ex.filter((e) => e.category_id === filter)
+    if (q) list = list.filter((r) => r.title.toLowerCase().includes(q))
+    return list.sort((a, b) => b._date.localeCompare(a._date) || (b.created_at || '').localeCompare(a.created_at || ''))
+  }, [filter, query, summary])
 
-  const listTotal = list.reduce((s, r) => s + r.amount, 0)
+  const groups = useMemo(() => {
+    const out = []
+    for (const r of rows.slice(0, limit)) {
+      const last = out[out.length - 1]
+      if (last && last.date === r._date) last.rows.push(r)
+      else out.push({ date: r._date, rows: [r] })
+    }
+    return out
+  }, [rows, limit])
+
+  const setFilterReset = (f) => {
+    setFilter(f)
+    setLimit(PAGE)
+  }
 
   if (busy)
     return (
       <div className="page">
         <Greeting />
-        <div className="page-head">
-          <MonthSwitcher />
-        </div>
+        <MonthSwitcher />
         <OverviewSkeleton />
       </div>
     )
 
+  let rowIndex = 0
   return (
-    <div className="page">
+    <div className="page ov">
       <Greeting />
-      <div className="page-head">
-        <MonthSwitcher />
-      </div>
-
-      <motion.section key={`hero-${month}`} className="hero" {...swipe} initial={{ opacity: 0, x: monthDir * 48 }} animate={{ opacity: 1, x: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 28 }}>
-        <div className="hero-glow" aria-hidden />
-        <p className="hero-label">Closing balance · {monthLabel(month, 'name')}</p>
-        <h1 className="hero-value">
-          <AnimatedNumber value={summary.balance} />
-        </h1>
-        <div className="hero-bar">
-          <motion.div className="hero-bar-fill" initial={{ width: 0 }} animate={{ width: `${spentPct * 100}%` }} transition={{ duration: 1, ease: [0.16, 1, 0.3, 1] }} />
-        </div>
-        <p className="hero-sub">{summary.income ? `${Math.round(spentPct * 100)}% of income used` : 'Add your salary to see your balance'}</p>
-        <div className="hero-stats">
-          <button className="hero-stat" onClick={() => open('incomes')}>
-            <span className="hero-stat-icon in">
-              <ArrowDownLeft size={16} />
-            </span>
-            <span>
-              <small>Income</small>
-              <strong>
-                <AnimatedNumber value={summary.income} />
-              </strong>
-            </span>
-          </button>
-          <div className="hero-stat">
-            <span className="hero-stat-icon out">
-              <ArrowUpRight size={16} />
-            </span>
-            <span>
-              <small>Spent</small>
-              <strong>
-                <AnimatedNumber value={summary.spent} />
-              </strong>
-            </span>
-          </div>
-          <div className="hero-stat">
-            <span className="hero-stat-icon loan">
-              <HandCoins size={16} />
-            </span>
-            <span>
-              <small>Loans paid{deductLoans ? '' : ' (not deducted)'}</small>
-              <strong>
-                <AnimatedNumber value={summary.loansPaid} />
-              </strong>
-            </span>
-          </div>
-        </div>
-      </motion.section>
+      <MonthSwitcher />
+      <BalanceCard />
 
       <AnimatePresence>
         {alerts.length > 0 && (
-          <motion.div className="alerts" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
+          <motion.div className="ov-alerts rise" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} exit={{ opacity: 0, height: 0 }}>
             {alerts.map((a) => (
-              <div key={a.c.id} className={`alert ${a.level}`}>
-                <AlertTriangle size={18} />
+              <div key={a.c.id} className={`ov-alert ${a.level}`}>
+                <AlertTriangle size={16} />
                 <span>
                   <strong>{a.c.name}</strong> {a.level === 'over' ? `is over budget by ${money(a.spent - a.c.budget)}` : `has used ${Math.round(a.pct * 100)}% of its budget`}
                 </span>
@@ -126,111 +98,108 @@ export default function Overview() {
         )}
       </AnimatePresence>
 
-      <motion.section className="cat-grid" variants={stagger} initial="hidden" animate="show" key={month}>
-        {categories.map((c) => {
-          const spent = summary.byCategory[c.id] || 0
-          const b = budgetState(spent, c.budget)
-          const count = summary.expenses.filter((e) => e.category_id === c.id).length
-          const active = tab === c.id
-          return (
-            <motion.button
-              variants={item}
-              whileHover={{ y: -4 }}
-              whileTap={{ scale: 0.97 }}
-              key={c.id}
-              className={`card cat-card ${active ? 'active' : ''}`}
-              style={{ '--c': seriesColor(c.color, theme) }}
-              onClick={() => setTab(active ? 'all' : c.id)}
-            >
-              <div className="cat-card-top">
-                <CategoryIcon icon={c.icon} color={c.color} size={38} />
-                <span className="muted tiny">{count} item{count === 1 ? '' : 's'}</span>
-              </div>
-              <span className="cat-card-name">{c.name}</span>
-              <strong className="cat-card-value">
-                <AnimatedNumber value={spent} />
-              </strong>
-              {c.budget ? (
-                <>
-                  <ProgressBar value={b.pct} color={seriesColor(c.color, theme)} level={b.level} />
-                  <span className="muted tiny">of {money(c.budget)}</span>
-                </>
-              ) : (
-                <span className="muted tiny">{summary.spent ? `${Math.round((spent / summary.spent) * 100)}% of spending` : 'No spending yet'}</span>
-              )}
-            </motion.button>
-          )
-        })}
-      </motion.section>
-
-      <section className="card list-card">
-        <div className="list-head">
-          <div className="tabs-scroll">
-            {[{ id: 'all', name: 'All' }, ...categories, { id: 'income', name: 'Income' }].map((t) => (
-              <button key={t.id} className={`tab-pill ${tab === t.id ? 'active' : ''}`} onClick={() => setTab(t.id)}>
-                {tab === t.id && <motion.span layoutId="list-tab" className="tab-pill-bg" transition={{ type: 'spring', stiffness: 500, damping: 38 }} />}
-                <span>{t.name}</span>
+      <section className="ov-section rise" style={{ '--d': 1 }}>
+        <div className="section-title">
+          <h2>Categories</h2>
+          <Link to="/settings" className="section-link">
+            Manage <ChevronRight size={15} />
+          </Link>
+        </div>
+        <div className="carousel">
+          {categories.map((c) => {
+            const spent = summary.byCategory[c.id] || 0
+            const b = budgetState(spent, c.budget)
+            const color = seriesColor(c.color, theme)
+            const active = filter === c.id
+            return (
+              <button key={c.id} className={`ccard ${active ? 'active' : ''}`} style={{ '--c': color }} onClick={() => setFilterReset(active ? 'all' : c.id)} aria-pressed={active}>
+                <CategoryIcon icon={c.icon} color={c.color} size={34} />
+                <span className="ccard-name">{c.name}</span>
+                <strong className="ccard-value">{money(spent)}</strong>
+                {c.budget ? (
+                  <span className={`ccard-track ${b.level}`}>
+                    <span style={{ transform: `scaleX(${Math.min(1, b.pct)})` }} />
+                  </span>
+                ) : (
+                  <small className="muted">{summary.spent ? `${Math.round((spent / summary.spent) * 100)}% of spending` : 'No spending'}</small>
+                )}
               </button>
-            ))}
-          </div>
-          <label className="search">
-            <Search size={16} />
-            <input placeholder="Search" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search entries" />
-          </label>
+            )
+          })}
         </div>
+      </section>
 
-        <div className="list-summary">
-          <span className="muted">
-            {list.length} entr{list.length === 1 ? 'y' : 'ies'}
-          </span>
-          <strong className="tabular">{money(listTotal)}</strong>
+      <section className="ov-section rise" style={{ '--d': 2 }}>
+        <div className="section-title">
+          <h2>Transactions</h2>
+          <button className={`icon-btn small ${searching ? 'on' : ''}`} onClick={() => (setSearching((s) => !s), setQuery(''))} aria-label={searching ? 'Close search' : 'Search transactions'}>
+            {searching ? <X size={17} /> : <Search size={17} />}
+          </button>
         </div>
-
-        {loading ? (
-          <div className="skeleton-list">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="skeleton" />
-            ))}
-          </div>
-        ) : list.length === 0 ? (
-          <motion.div className="empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-            <Inbox size={40} />
-            <p>Nothing here yet</p>
-            <button className="btn btn-ghost" onClick={() => open(tab === 'income' ? 'incomes' : 'expenses', null, { categoryId: catById[tab] ? tab : undefined })}>
-              Add {tab === 'income' ? 'income' : 'an expense'}
+        <AnimatePresence initial={false}>
+          {searching && (
+            <motion.label className="search" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 42 }} exit={{ opacity: 0, height: 0 }}>
+              <Search size={16} />
+              <input autoFocus placeholder="Search transactions" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search entries" />
+            </motion.label>
+          )}
+        </AnimatePresence>
+        <div className="filters" role="tablist" aria-label="Filter transactions">
+          {[{ id: 'all', name: 'All' }, { id: 'income', name: 'Income' }, ...categories].map((t) => (
+            <button key={t.id} role="tab" aria-selected={filter === t.id} className={`filter ${filter === t.id ? 'active' : ''}`} onClick={() => setFilterReset(t.id)}>
+              {filter === t.id && <motion.span layoutId="filter-pill" className="filter-pill" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+              <span>{t.name}</span>
             </button>
-          </motion.div>
+          ))}
+        </div>
+
+        {rows.length === 0 ? (
+          <div className="empty rise">
+            <Inbox size={38} />
+            <p>{query ? 'No matches' : 'Nothing here yet'}</p>
+            {!query && (
+              <button className="btn btn-ghost" onClick={() => open(filter === 'income' ? 'incomes' : 'expenses', null, { categoryId: catById[filter] ? filter : undefined })}>
+                {filter === 'income' ? 'Add income' : 'Add an expense'}
+              </button>
+            )}
+          </div>
         ) : (
-          <motion.ul className="entries" layout>
-            <AnimatePresence initial={false}>
-              {list.map((r, i) => {
-                const cat = catById[r.category_id]
-                return (
-                  <motion.li
-                    key={r.id}
-                    layout
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0, transition: { delay: Math.min(i * 0.025, 0.4) } }}
-                    exit={{ opacity: 0, x: 40, height: 0 }}
-                  >
-                    <button className="entry" onClick={() => open(r._type, r)}>
-                      {r._type === 'incomes' ? <CategoryIcon Icon={TrendingUp} color="#008300" size={40} /> : <CategoryIcon icon={cat?.icon} color={cat?.color} size={40} />}
-                      <span className="entry-main">
-                        <span className="entry-title">{r.title}</span>
-                        <span className="muted tiny">
-                          {r._type === 'incomes' ? 'Income' : cat?.name} · {dayLabel(r._date)}
-                        </span>
-                      </span>
-                      <span className={`entry-amount tabular ${r._type === 'incomes' ? 'pos' : ''}`}>
-                        {r._type === 'incomes' ? '+' : '−'}
-                        {money(r.amount)}
-                      </span>
-                    </button>
-                  </motion.li>
-                )
-              })}
-            </AnimatePresence>
-          </motion.ul>
+          <>
+            {groups.map((g) => (
+              <div key={g.date} className="day">
+                <div className="day-head">
+                  <span>{dayHeading(g.date)}</span>
+                  <span className="tabular">{money(g.rows.reduce((s, r) => s + (r._type === 'incomes' ? r.amount : -r.amount), 0))}</span>
+                </div>
+                <ul className="group">
+                  {g.rows.map((r) => {
+                    const cat = catById[r.category_id]
+                    const i = rowIndex++
+                    return (
+                      <li key={r.id} className={i < 14 ? 'row-in' : ''} style={i < 14 ? { '--i': i } : undefined}>
+                        <button className="cell" onClick={() => open(r._type, r)}>
+                          {r._type === 'incomes' ? <CategoryIcon Icon={TrendingUp} color="#008300" size={38} /> : <CategoryIcon icon={cat?.icon} color={cat?.color} size={38} />}
+                          <span className="cell-main">
+                            <span className="cell-title">{r.title}</span>
+                            <span className="cell-sub">{r._type === 'incomes' ? 'Income' : cat?.name}</span>
+                          </span>
+                          <span className={`cell-amount tabular ${r._type === 'incomes' ? 'pos' : ''}`}>
+                            {r._type === 'incomes' ? '+' : '−'}
+                            {money(r.amount)}
+                          </span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              </div>
+            ))}
+            {rows.length > limit && (
+              <button className="btn btn-ghost show-more" onClick={() => setLimit((l) => l + PAGE)}>
+                Show more ({rows.length - limit} left)
+              </button>
+            )}
+          </>
         )}
       </section>
     </div>

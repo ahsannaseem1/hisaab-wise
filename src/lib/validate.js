@@ -2,16 +2,15 @@
 
 const pad = (n) => String(n).padStart(2, '0')
 
-/** A real calendar date (YYYY-MM-DD) between 2000-01-01 and one year from today. */
+/** A real calendar date (YYYY-MM-DD) between 2000-01-01 and today. */
 export function checkDate(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || '')) return 'Pick a date'
   const [y, m, d] = iso.split('-').map(Number)
   const dt = new Date(y, m - 1, d)
   if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) return "That date doesn't exist"
-  const max = new Date()
-  max.setFullYear(max.getFullYear() + 1)
+  const now = new Date()
   if (iso < '2000-01-01') return 'Pick a date from 2000 onwards'
-  if (iso > `${max.getFullYear()}-${pad(max.getMonth() + 1)}-${pad(max.getDate())}`) return "Dates can't be more than a year ahead"
+  if (iso > `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`) return "Dates can't be in the future"
   return ''
 }
 

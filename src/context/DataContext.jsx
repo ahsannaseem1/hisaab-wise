@@ -21,9 +21,11 @@ export function DataProvider({ children }) {
   const [monthDir, setMonthDir] = useState(1) // for slide animations: 1 = forward, -1 = back
   const monthRef = useRef(month)
   const setMonth = useCallback((m) => {
+    if (m > monthKey()) return false // no future months
     setMonthDir(m >= monthRef.current ? 1 : -1)
     monthRef.current = m
     setMonthState(m)
+    return true
   }, [])
   const [deductLoans, setDeductLoansState] = useState(() => readPref('pl:deductLoans', true))
   const seeding = useRef(false)
@@ -175,6 +177,7 @@ export function DataProvider({ children }) {
     monthDir,
     setMonth,
     stepMonth: (d) => setMonth(shiftMonth(month, d)),
+    isCurrentMonth: month >= monthKey(),
     deductLoans,
     setDeductLoans,
     currency,

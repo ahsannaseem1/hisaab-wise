@@ -65,6 +65,8 @@ function parseSheet(ws, sheetName) {
   const month = monthFromSheetName(sheetName)
   const headerRow = findHeaderRow(rows)
   if (!month) return { sheetName, error: 'Could not read month from sheet name' }
+  const now = new Date()
+  if (month > `${now.getFullYear()}-${pad(now.getMonth() + 1)}`) return { sheetName, month, error: 'Future month' }
   if (headerRow < 0) return { sheetName, month, error: 'Could not find section headers' }
 
   const header = rows[headerRow]

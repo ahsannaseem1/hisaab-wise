@@ -8,7 +8,7 @@ import AmountInput from './AmountInput'
 import { cleanAmount } from '../lib/amount'
 import { MAX_AMOUNT } from '../lib/errors'
 import { checkDate, checkTitle } from '../lib/validate'
-import { defaultDateFor, getCurrency, monthLabel, money, parseAmount } from '../lib/format'
+import { defaultDateFor, getCurrency, monthLabel, money, parseAmount, todayISO } from '../lib/format'
 import { iconFor } from '../lib/icons'
 import { seriesColor } from '../lib/palette'
 import Sheet from './Sheet'
@@ -217,7 +217,7 @@ function EntryForm({ type: initialType, row, preset, onDone }) {
 
       <div className="field">
         <label htmlFor="entry-date">Date</label>
-        <input id="entry-date" type="date" className="input" min="2000-01-01" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
+        <input id="entry-date" type="date" className="input" min="2000-01-01" max={todayISO()} value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
       </div>
 
       <AnimatePresence>

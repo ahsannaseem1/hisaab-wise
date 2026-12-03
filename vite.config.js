@@ -2,7 +2,11 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
+// Shown in Settings → Haptics so we can confirm which build a phone is running.
+const APP_VERSION = new Date().toISOString().slice(0, 16).replace(/[-:T]/g, '').slice(2)
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
     VitePWA({
