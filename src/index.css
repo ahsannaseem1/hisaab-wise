@@ -3793,3 +3793,10 @@ body::before {
 .reinstall-tip strong {
   color: var(--text);
 }
+
+/* Login: the colour blurs fade out towards the top, so the area behind the clock is exactly the
+   page colour (iOS colours the status bar from the solid .status-strip – one colour only). */
+.blobs {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, transparent calc(var(--sat) + 44px), rgba(0, 0, 0, 0.3) calc(var(--sat) + 120px), #000 calc(var(--sat) + 260px));
+  mask-image: linear-gradient(180deg, transparent 0, transparent calc(var(--sat) + 44px), rgba(0, 0, 0, 0.3) calc(var(--sat) + 120px), #000 calc(var(--sat) + 260px));
+}
