@@ -5,7 +5,7 @@
 //   and synced to their account by lib/userPrefs.js, so they follow them to any device.
 // localStorage can throw (private mode, blocked storage) – never let it crash the app.
 
-export const isUserPref = (key) => key === 'pl:theme' || key === 'pl:currency' || key === 'pl:deductLoans' || key === 'pl:sounds' || key === 'pl:haptics' || key.startsWith('pl:sound:')
+export const isUserPref = (key) => key === 'pl:theme' || key === 'pl:palette' || key === 'pl:currency' || key === 'pl:deductLoans' || key === 'pl:sounds' || key === 'pl:haptics' || key.startsWith('pl:sound:')
 
 let userId = null // set by userPrefs when someone signs in (null on the login screen)
 const listeners = new Set()
@@ -31,9 +31,9 @@ export function readPref(key, fallback) {
 export function writePref(key, value, { silent = false } = {}) {
   try {
     localStorage.setItem(scoped(key), JSON.stringify(value))
-    // The last theme used also stays as the device default, so the login screen and the very first
+    // The last theme/palette used also stays as the device default, so the login screen and the very first
     // paint (public/theme-init.js) match whoever used the app last.
-    if (key === 'pl:theme' && userId) localStorage.setItem('pl:theme', JSON.stringify(value))
+    if ((key === 'pl:theme' || key === 'pl:palette') && userId) localStorage.setItem(key, JSON.stringify(value))
   } catch {
     /* ignore */
   }

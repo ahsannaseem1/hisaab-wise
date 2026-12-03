@@ -59,3 +59,18 @@ html.android-app[data-theme='dark'] #boot .boot-name {
   background-clip: text;
   color: transparent;
 }
+
+/* Status-bar strip (also styled in the app CSS) – here too so it is opaque from the very first paint */
+:where(.status-strip) {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: calc(env(safe-area-inset-top, 0px) + 11px);
+  z-index: 300;
+  pointer-events: none;
+  background-color: #f5f5fb;
+}
+:where(html[data-theme="dark"] .status-strip) {
+  background-color: #0c0c16;
+}

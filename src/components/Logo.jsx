@@ -9,8 +9,8 @@ export function LogoMark({ size = 36, className = '' }) {
     <svg className={`logo-mark ${className}`} width={size} height={size} viewBox="0 0 512 512" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#6d5dfc" />
-          <stop offset="1" stopColor="#c04bd8" />
+          <stop offset="0" style={{ stopColor: "var(--logo-1, #6d5dfc)" }} />
+          <stop offset="1" style={{ stopColor: "var(--logo-2, #c04bd8)" }} />
         </linearGradient>
       </defs>
       <rect width="512" height="512" rx="112" fill={`url(#${id})`} />

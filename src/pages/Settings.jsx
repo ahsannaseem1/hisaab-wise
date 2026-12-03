@@ -6,6 +6,7 @@ import CategorySheet from '../components/CategorySheet'
 import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
 import SoundLab from '../components/SoundLab'
+import ThemePicker from '../components/ThemePicker'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
@@ -78,6 +79,13 @@ export default function Settings() {
             </span>
             <Switch checked={theme === 'dark'} onChange={toggle} label="Dark mode" />
           </div>
+          <div className="settings-row static theme-row">
+            <span className="grow">
+              <strong>Theme</strong>
+              <small className="muted">Each one has a light and a dark version</small>
+            </span>
+          </div>
+          <ThemePicker />
           <div className="settings-row static">
             {sound ? <Volume2 size={20} /> : <VolumeX size={20} />}
             <span className="grow">

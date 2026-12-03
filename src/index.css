@@ -1290,7 +1290,7 @@ button.hero-stat:hover {
   flex-shrink: 0;
 }
 .switch.on {
-  background: var(--accent);
+  background: var(--accent-fill, var(--accent));
   justify-content: flex-end;
 }
 .switch-knob {
@@ -1938,7 +1938,7 @@ img {
 }
 .brand-loader-ring {
   border-radius: 50%;
-  background: conic-gradient(from 0deg, transparent 0 25%, #6d5dfc 50%, #c04bd8 75%, transparent 100%);
+  background: conic-gradient(from 0deg, transparent 0 25%, var(--logo-1, #6d5dfc) 50%, var(--logo-2, #c04bd8) 75%, transparent 100%);
   -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
   animation: spin 0.9s linear infinite;
@@ -3087,7 +3087,7 @@ button:disabled,
   background: linear-gradient(135deg, #1baf7a, #008300);
 }
 .addmenu-icon.loan {
-  background: linear-gradient(135deg, #6d5dfc, #c04bd8);
+  background: var(--grad);
 }
 
 /* ── Settings: iOS grouped lists with coloured icon tiles ── */
@@ -3206,60 +3206,45 @@ button:disabled,
 .haptic-sw-hidden {
   display: none;
 }
-/* ── Status bar: the app paints behind the clock/battery (black-translucent), always in its own theme ──
-   --sat lets tests simulate the iPhone notch height; on a real iPhone it is env(safe-area-inset-top). */
+/* ── Status bar / Dynamic Island ──
+   Since iOS 26.1, Home Screen apps can't draw under the status bar any more (the old
+   "black-translucent" mode gets a dark band painted over it). Instead iOS colours the status bar
+   from a full-width, opaque element fixed at the very top of the page – .status-strip, painted in the
+   page background colour of the current theme – and picks dark or light clock icons to match.
+   Result: one continuous background from the top edge down, in every theme.
+   --sat: the notch height on older installs (still in black-translucent mode); 0 on new ones. */
 :root {
   --sat: env(safe-area-inset-top, 0px);
 }
-/* One continuous page background runs from the very top edge (behind the Dynamic Island) to the
-   bottom. Full-screen iPhone web apps always draw the clock/battery in WHITE, so:
-   • light theme: the page background itself (html, below) starts with a soft violet "sky" that fades
-     into the page (no band, no edge) – just enough colour under the white icons;
-   • dark theme: nothing extra, the page is already dark.
-   .status-strip is a glass veil that only appears once content scrolls up under the island. */
 .status-strip {
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: calc(var(--sat) + 12px);
+  height: calc(var(--sat) + 11px); /* iOS ignores strips 10px or thinner */
   z-index: 300;
   pointer-events: none;
-  opacity: 0;
-  background: color-mix(in oklab, #7a6bf7 88%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
-  mask-image: linear-gradient(180deg, #000 calc(100% - 12px), transparent);
-  transition: opacity 0.25s ease;
-}
-:root[data-theme='dark'] .status-strip {
-  background: color-mix(in oklab, var(--bg) 72%, transparent);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-  backdrop-filter: blur(18px) saturate(160%);
-}
-:root.scrolled .status-strip {
-  opacity: 1;
-}
-html {
-  /* the page background, painted from the very top edge; light theme adds the soft violet sky */
-  background:
-    linear-gradient(180deg, #7a6bf7 0, #8a7cf8 var(--sat), rgba(150, 136, 250, 0.42) calc(var(--sat) + 70px), rgba(150, 136, 250, 0) 100%) no-repeat 0 0 / 100% calc(var(--sat) + 190px),
-    var(--bg);
+  background-color: var(--bg); /* solid: iOS only samples opaque colours */
   transition: background-color 0.4s ease;
 }
-:root[data-theme='dark'] {
+@media (min-width: 900px) {
+  .status-strip {
+    display: none;
+  }
+}
+html {
   background: var(--bg);
+  transition: background-color 0.4s ease;
 }
 body {
-  background: transparent; /* let the page background above show through, top to bottom */
+  background: transparent;
 }
 body::before {
-  display: none; /* (was always covered by the body colour) */
+  display: none;
 }
 /* everything that sat at the top now starts below the status bar */
 .topbar {
-  top: calc(8px + var(--sat));
+  top: calc(12px + var(--sat)); /* just below the status strip */
 }
 .shell {
   padding-top: var(--sat);
@@ -3467,4 +3452,344 @@ body::before {
 }
 :root[data-theme='dark'] .pending-tag {
   color: #f3c14d;
+}
+
+/* ═════════════════════════ THEMES (palettes) ═════════════════════════
+   html[data-palette] picks the colours; html[data-theme] (light/dark) still picks the mode.
+   Violet = the original look. The others are deliberately flat and quiet: solid colours, neutral
+   shadows, no glows or colour gradients. */
+:root {
+  --logo-1: #6d5dfc;
+  --logo-2: #c04bd8;
+}
+
+/* ── Graphite: neutral greys, near-black accent ── */
+:root[data-palette='graphite'] {
+  --bg: #f4f4f5;
+  --bg-2: #ececee;
+  --surface: #ffffff;
+  --surface-2: #f7f7f8;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --border: #e4e4e7;
+  --text: #18181b;
+  --text-2: #3f3f46;
+  --muted: #71717a;
+  --accent: #18181b;
+  --accent-2: #52525b;
+  --accent-fill: #27272a;
+  --accent-soft: rgba(24, 24, 27, 0.07);
+  --grad: linear-gradient(#232326, #232326);
+  --logo-1: #3f3f46;
+  --logo-2: #18181b;
+  --fill: rgba(24, 24, 27, 0.05);
+  --fill-strong: rgba(24, 24, 27, 0.09);
+}
+:root[data-palette='graphite'][data-theme='dark'] {
+  --bg: #0b0b0c;
+  --bg-2: #111113;
+  --surface: #161618;
+  --surface-2: #1e1e21;
+  --surface-glass: rgba(26, 26, 29, 0.8);
+  --border: #2a2a2e;
+  --text: #fafafa;
+  --text-2: #d4d4d8;
+  --muted: #a1a1aa;
+  --accent: #e4e4e7;
+  --accent-2: #a1a1aa;
+  --accent-fill: #71717a;
+  --accent-soft: rgba(255, 255, 255, 0.08);
+  --grad: linear-gradient(#323237, #323237);
+  --logo-1: #52525b;
+  --logo-2: #3f3f46;
+  --fill: rgba(255, 255, 255, 0.05);
+  --fill-strong: rgba(255, 255, 255, 0.09);
+}
+
+/* ── Navy: banking blue ── */
+:root[data-palette='navy'] {
+  --bg: #f3f5f9;
+  --bg-2: #e9edf4;
+  --surface: #ffffff;
+  --surface-2: #f6f8fb;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --border: #dfe4ed;
+  --text: #0f1b2d;
+  --text-2: #3a4a63;
+  --muted: #64738a;
+  --accent: #1f4fb8;
+  --accent-2: #3b6fd8;
+  --accent-fill: #1f4fb8;
+  --accent-soft: rgba(31, 79, 184, 0.09);
+  --grad: linear-gradient(#123063, #123063);
+  --logo-1: #1f4fb8;
+  --logo-2: #123063;
+  --fill: rgba(15, 40, 90, 0.05);
+  --fill-strong: rgba(15, 40, 90, 0.09);
+}
+:root[data-palette='navy'][data-theme='dark'] {
+  --bg: #0a1020;
+  --bg-2: #0e162a;
+  --surface: #111a2e;
+  --surface-2: #172238;
+  --surface-glass: rgba(18, 27, 46, 0.8);
+  --border: #22304a;
+  --text: #eef2f8;
+  --text-2: #c3cede;
+  --muted: #8b9ab3;
+  --accent: #82a8f5;
+  --accent-2: #5d8be8;
+  --accent-fill: #3b6fd8;
+  --accent-soft: rgba(130, 168, 245, 0.13);
+  --grad: linear-gradient(#1c3a70, #1c3a70);
+  --logo-1: #3b6fd8;
+  --logo-2: #1c3a70;
+  --fill: rgba(255, 255, 255, 0.05);
+  --fill-strong: rgba(255, 255, 255, 0.09);
+}
+
+/* ── Evergreen: ledger green on warm off-white ── */
+:root[data-palette='evergreen'] {
+  --bg: #f4f5f1;
+  --bg-2: #eaece5;
+  --surface: #ffffff;
+  --surface-2: #f7f8f4;
+  --surface-glass: rgba(255, 255, 255, 0.82);
+  --border: #e0e3d9;
+  --text: #142019;
+  --text-2: #3c4a40;
+  --muted: #67736a;
+  --accent: #1d6b47;
+  --accent-2: #2f8a5f;
+  --accent-fill: #1d6b47;
+  --accent-soft: rgba(29, 107, 71, 0.09);
+  --grad: linear-gradient(#184a33, #184a33);
+  --logo-1: #2a6e4c;
+  --logo-2: #184a33;
+  --fill: rgba(20, 50, 30, 0.05);
+  --fill-strong: rgba(20, 50, 30, 0.09);
+}
+:root[data-palette='evergreen'][data-theme='dark'] {
+  --bg: #0b120e;
+  --bg-2: #0f1813;
+  --surface: #131d17;
+  --surface-2: #19261e;
+  --surface-glass: rgba(20, 30, 24, 0.8);
+  --border: #243429;
+  --text: #eef3ee;
+  --text-2: #c6d2c8;
+  --muted: #8fa094;
+  --accent: #6cc79a;
+  --accent-2: #4fae80;
+  --accent-fill: #2f8a5f;
+  --accent-soft: rgba(108, 199, 154, 0.13);
+  --grad: linear-gradient(#1f5a3f, #1f5a3f);
+  --logo-1: #2f8a5f;
+  --logo-2: #1f5a3f;
+  --fill: rgba(255, 255, 255, 0.05);
+  --fill-strong: rgba(255, 255, 255, 0.09);
+}
+
+/* ── Sand: warm stone and terracotta ── */
+:root[data-palette='sand'] {
+  --bg: #f6f3ee;
+  --bg-2: #eee9e1;
+  --surface: #fffdfa;
+  --surface-2: #f9f6f1;
+  --surface-glass: rgba(255, 253, 250, 0.84);
+  --border: #e6dfd4;
+  --text: #2a211b;
+  --text-2: #54483e;
+  --muted: #817468;
+  --accent: #a94e27;
+  --accent-2: #c2643a;
+  --accent-fill: #b4552b;
+  --accent-soft: rgba(169, 78, 39, 0.09);
+  --grad: linear-gradient(#9a4523, #9a4523);
+  --logo-1: #c2643a;
+  --logo-2: #9a4523;
+  --fill: rgba(80, 50, 30, 0.05);
+  --fill-strong: rgba(80, 50, 30, 0.09);
+}
+:root[data-palette='sand'][data-theme='dark'] {
+  --bg: #14110e;
+  --bg-2: #1a1612;
+  --surface: #1e1915;
+  --surface-2: #26201a;
+  --surface-glass: rgba(32, 27, 22, 0.8);
+  --border: #352c24;
+  --text: #f5efe8;
+  --text-2: #d6cbbf;
+  --muted: #a3968a;
+  --accent: #e39467;
+  --accent-2: #d07a4c;
+  --accent-fill: #c0673d;
+  --accent-soft: rgba(227, 148, 103, 0.13);
+  --grad: linear-gradient(#8a3e1f, #8a3e1f);
+  --logo-1: #c0673d;
+  --logo-2: #8a3e1f;
+  --fill: rgba(255, 255, 255, 0.05);
+  --fill-strong: rgba(255, 255, 255, 0.09);
+}
+
+/* ── Flat & quiet: everything except Violet ── */
+:root[data-palette]:not([data-palette='violet']) {
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 6px 18px -8px rgba(0, 0, 0, 0.12);
+  --shadow-lg: 0 18px 40px -18px rgba(0, 0, 0, 0.22);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px -12px rgba(0, 0, 0, 0.12);
+  --glass: var(--surface-glass);
+  --glass-strong: var(--surface-glass);
+  --glass-border: var(--border);
+  --glass-edge: inset 0 0 0 0 transparent;
+}
+:root[data-palette]:not([data-palette='violet'])[data-theme='dark'] {
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 22px -10px rgba(0, 0, 0, 0.6);
+  --shadow-lg: 0 20px 44px -20px rgba(0, 0, 0, 0.7);
+  --glass-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 10px 28px -14px rgba(0, 0, 0, 0.6);
+}
+:root[data-palette]:not([data-palette='violet']) .balance {
+  box-shadow: var(--shadow);
+}
+:root[data-palette]:not([data-palette='violet']) .balance-shine,
+:root[data-palette]:not([data-palette='violet']) .blobs {
+  display: none;
+}
+:root[data-palette]:not([data-palette='violet']) .btn-primary {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+}
+:root[data-palette]:not([data-palette='violet']) .avatar {
+  box-shadow: 0 0 0 3px var(--surface);
+}
+:root[data-palette]:not([data-palette='violet']) .tab-add,
+:root[data-palette]:not([data-palette='violet']) .fab {
+  box-shadow: 0 0 0 5px var(--surface), 0 6px 14px -6px rgba(0, 0, 0, 0.35);
+}
+:root[data-palette]:not([data-palette='violet']) .hero-glow {
+  display: none;
+}
+:root[data-palette]:not([data-palette='violet']) .logo-wise {
+  background: none;
+  color: var(--accent);
+}
+
+/* Settings → Theme picker */
+.theme-picker {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 4px 12px 12px;
+  margin: 0 -4px;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.theme-picker::-webkit-scrollbar {
+  display: none;
+}
+.theme-option {
+  flex: 0 0 104px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text);
+  text-align: left;
+  scroll-snap-align: start;
+  cursor: pointer;
+  font: inherit;
+}
+.theme-preview {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 76px;
+  margin-bottom: 6px;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 140, 0.25);
+  transition: box-shadow 0.2s ease, transform 0.2s ease;
+}
+.theme-option:active .theme-preview {
+  transform: scale(0.96);
+}
+.theme-option.on .theme-preview {
+  box-shadow: inset 0 0 0 1px rgba(127, 127, 140, 0.25), 0 0 0 2px var(--bg), 0 0 0 4px var(--accent);
+}
+.tp-card {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  top: 9px;
+  height: 30px;
+  border-radius: 9px;
+}
+.tp-row {
+  position: absolute;
+  left: 9px;
+  right: 9px;
+  bottom: 9px;
+  height: 20px;
+  border-radius: 7px;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 6px;
+  box-shadow: 0 0 0 1px rgba(127, 127, 140, 0.15);
+}
+.tp-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.tp-line {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(127, 127, 140, 0.3);
+}
+.tp-check {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.theme-name {
+  font-weight: 700;
+  font-size: 0.86rem;
+}
+.theme-note {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+.reinstall-tip {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 12px 8px 12px 14px;
+  border-radius: 18px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--text-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+.reinstall-tip > svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: var(--accent);
+}
+.reinstall-tip span {
+  flex: 1;
+  min-width: 0;
+}
+.reinstall-tip strong {
+  color: var(--text);
 }

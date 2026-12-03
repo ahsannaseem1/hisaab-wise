@@ -4,27 +4,46 @@ import { PREFS_EVENT } from '../lib/userPrefs'
 
 const ThemeCtx = createContext(null)
 
+export const PALETTES = [
+  { id: 'violet', name: 'Violet', note: 'The original' },
+  { id: 'graphite', name: 'Graphite', note: 'Neutral and calm' },
+  { id: 'navy', name: 'Navy', note: 'Classic banking blue' },
+  { id: 'evergreen', name: 'Evergreen', note: 'Ledger green' },
+  { id: 'sand', name: 'Sand', note: 'Warm stone and clay' },
+]
+const validPalette = (p) => (PALETTES.some((x) => x.id === p) ? p : 'violet')
+
 const systemTheme = () =>
   typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => readPref('pl:theme', null) || systemTheme())
+  const [palette, setPaletteState] = useState(() => validPalette(readPref('pl:palette', 'violet')))
 
   useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'dark' ? '#0c0c16' : '#f5f5fb')
+    const root = document.documentElement
+    root.dataset.theme = theme
+    root.dataset.palette = palette
+    // Browser / Android status bar: the page colour of this theme
+    const bg = getComputedStyle(root).getPropertyValue('--bg').trim()
+    if (bg) document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg)
     if (readPref('pl:theme', null) !== theme) writePref('pl:theme', theme)
-  }, [theme])
+    if (readPref('pl:palette', 'violet') !== palette) writePref('pl:palette', palette)
+  }, [theme, palette])
 
   // when someone signs in / out, switch to their theme
   useEffect(() => {
-    const on = () => setTheme(readPref('pl:theme', null) || systemTheme())
+    const on = () => {
+      setTheme(readPref('pl:theme', null) || systemTheme())
+      setPaletteState(validPalette(readPref('pl:palette', 'violet')))
+    }
     window.addEventListener(PREFS_EVENT, on)
     return () => window.removeEventListener(PREFS_EVENT, on)
   }, [])
 
   const toggle = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'))
-  return <ThemeCtx.Provider value={{ theme, toggle }}>{children}</ThemeCtx.Provider>
+  const setPalette = (p) => setPaletteState(validPalette(p))
+  return <ThemeCtx.Provider value={{ theme, toggle, palette, setPalette }}>{children}</ThemeCtx.Provider>
 }
 
 // eslint-disable-next-line react-refresh/only-export-components
