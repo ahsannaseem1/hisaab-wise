@@ -1151,7 +1151,7 @@ button:active .orb {
   bottom: -10%;
   height: 34%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.42), rgba(0, 0, 0, 0));
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.28), rgba(0, 0, 0, 0));
   filter: blur(calc(var(--orb) * 0.05));
   transform: translateY(6%);
   pointer-events: none;
@@ -1164,20 +1164,20 @@ button:active .orb {
   overflow: hidden;
   isolation: isolate;
 }
-/* the page behind, seen through dark glass: darkened, grey, slightly blurred */
+/* the page behind, seen through light frosted glass (the silver ball is almost opaque) */
 .orb-lens {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  -webkit-backdrop-filter: blur(1.5px) brightness(0.7) contrast(1.1) saturate(0);
-  backdrop-filter: blur(1.5px) brightness(0.7) contrast(1.1) saturate(0);
+  -webkit-backdrop-filter: blur(3px) brightness(1.15) saturate(0);
+  backdrop-filter: blur(3px) brightness(1.15) saturate(0);
 }
 .orb-lens-svg .orb-lens {
-  backdrop-filter: url(#hw-orb-lens) blur(1.2px) brightness(0.7) contrast(1.1) saturate(0);
+  backdrop-filter: url(#hw-orb-lens) blur(2px) brightness(1.15) saturate(0);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .orb-lens {
-    background: rgba(20, 20, 22, 0.6);
+    background: rgba(220, 221, 225, 0.6);
   }
 }
 .orb-canvas {
