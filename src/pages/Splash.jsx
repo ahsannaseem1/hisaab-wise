@@ -1,25 +1,28 @@
-import { motion } from 'framer-motion'
-import { Lock } from 'lucide-react'
-import Logo from '../components/Logo'
+import { motion, useReducedMotion } from 'framer-motion'
+import { LogoMark } from '../components/Logo'
 import Orb from '../ui/Orb'
 
-/** Launch screen: the Hisaab AI orb, the logo and the tagline. Auto-advances. */
+/** Launch screen: a soft purple glow, the logo tile, "Hisaab Wise", the tagline and the Hisaab AI orb. */
 export default function Splash() {
+  const reduce = useReducedMotion()
+  const enter = (delay, from = {}) => (reduce ? {} : { initial: { opacity: 0, ...from }, animate: { opacity: 1, scale: 1, y: 0 }, transition: { delay, type: 'spring', stiffness: 170, damping: 22 } })
   return (
     <div className="splash-screen" role="status" aria-label="Loading Hisaab Wise">
-      <span className="sky-dots" aria-hidden="true" />
-      <motion.div className="splash-orb" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 16 }}>
-        <Orb size={170} ring />
+      <span className="splash-glow" aria-hidden="true" />
+      <div className="splash-center">
+        <motion.div className="splash-mark" {...enter(0, { scale: 0.86 })}>
+          <LogoMark size={120} />
+        </motion.div>
+        <motion.div className="splash-brand" {...enter(0.18, { y: 10 })}>
+          <p className="splash-word">
+            Hisaab <span>Wise</span>
+          </p>
+          <p className="splash-tag">Your AI-powered money companion</p>
+        </motion.div>
+      </div>
+      <motion.div className="splash-orb" {...enter(0.36, { y: 8 })}>
+        <Orb size={60} />
       </motion.div>
-      <motion.div className="splash-brand" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25, type: 'spring', stiffness: 200, damping: 22 }}>
-        <Logo size={44} />
-        <p>
-          Your AI-powered <em>money companion</em>
-        </p>
-      </motion.div>
-      <motion.p className="splash-foot" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}>
-        <Lock size={13} /> Bank-level encryption
-      </motion.p>
     </div>
   )
 }

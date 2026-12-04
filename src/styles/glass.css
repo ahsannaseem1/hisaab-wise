@@ -531,10 +531,6 @@ body {
   display: flex;
   flex-direction: column;
 }
-.splash-orb .orb {
-  width: min(170px, 24dvh);
-  height: min(170px, 24dvh);
-}
 @media (max-height: 760px) {
   .onb-slide h1 {
     font-size: clamp(1.4rem, 6.6vw, 1.75rem);

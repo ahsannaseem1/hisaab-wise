@@ -1,5 +1,12 @@
-/* ═══════════════ Splash ═══════════════ */
+/* ═══════════════ Splash ═══════════════
+   White (light) / near-black (dark), a soft purple glow up top, the logo tile with its own glow,
+   the wordmark + tagline, and the small Hisaab AI orb near the bottom. */
 .splash-screen {
+  --splash-bg: #ffffff;
+  --splash-glow: rgba(116, 62, 228, 0.14);
+  --splash-word: #1a152e;
+  --splash-wise: #652cd1;
+  --splash-tag: #2a2540;
   position: fixed;
   inset: 0;
   z-index: 500;
@@ -7,38 +14,67 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 54px;
-  background: linear-gradient(180deg, var(--sky-2) 0%, var(--sky-1) 30%, var(--sky-fade) 55%, var(--sky-fade) 70%, color-mix(in oklab, var(--sky-1) 70%, var(--sky-fade)) 100%);
+  overflow: hidden;
+  background: var(--splash-bg) !important;
 }
-.splash-brand {
+:root[data-theme='dark'] .splash-screen {
+  --splash-bg: #0b0b10;
+  --splash-glow: rgba(116, 62, 228, 0.27);
+  --splash-word: #f4f2f8;
+  --splash-wise: #a28bf5;
+  --splash-tag: #e4e1ec;
+}
+.splash-glow {
+  position: absolute;
+  left: 50%;
+  top: 27%;
+  width: 150%;
+  height: 62%;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--splash-glow), transparent);
+  pointer-events: none;
+}
+.splash-center {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 26px;
+  margin-top: -6dvh; /* the logo sits a little above the middle */
 }
-.splash-brand .logo-name {
-  font-size: 2rem;
+.splash-mark .logo-mark {
+  display: block;
+  border-radius: 31%;
+  box-shadow: 0 26px 46px -14px rgba(116, 62, 228, 0.5);
 }
-.splash-brand p,
-.onb-slide h1 em,
-.login-sub em {
-  color: var(--muted);
-}
-.splash-brand em {
-  font-style: italic;
-}
-.splash-foot {
-  position: absolute;
-  bottom: calc(34px + var(--sab));
+.splash-brand {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  font-size: 0.8rem;
-  color: var(--text-2);
+  gap: 14px;
+  text-align: center;
+}
+.splash-word {
+  margin: 0;
+  font-size: clamp(2rem, 9vw, 2.35rem);
+  font-weight: 700;
+  letter-spacing: -0.035em;
+  line-height: 1;
+  color: var(--splash-word);
+}
+.splash-word span {
+  font-weight: 500;
+  color: var(--splash-wise);
+}
+.splash-tag {
+  margin: 0;
+  font-size: 1rem;
+  color: var(--splash-tag);
 }
 .splash-orb {
-  margin-top: 40px;
+  position: absolute;
+  bottom: calc(8dvh + var(--sab));
 }
 
 /* ═══════════════ Onboarding ═══════════════ */

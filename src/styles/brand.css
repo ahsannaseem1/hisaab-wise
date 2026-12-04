@@ -82,3 +82,8 @@ html,
 :root[data-theme='dark'] .ink-swipe.is-moving .ink-card {
   background: linear-gradient(150deg, var(--hero-1), var(--hero-2)) !important;
 }
+
+/* splash: pure white / near-black, as designed (beats the generic page background above) */
+.splash-screen {
+  background: var(--splash-bg) !important;
+}
