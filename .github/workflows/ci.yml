@@ -27,7 +27,9 @@ permissions:
 
 jobs:
   test:
-    runs-on: ubuntu-latest
+    # macOS: its Safari engine (WebKit) matches real iPhones / iPads / Macs. Linux WebKit is a
+    # different build and reports layout differences that real users never see.
+    runs-on: macos-latest
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
@@ -46,7 +48,7 @@ jobs:
           VITE_SUPABASE_URL: https://ci-test.supabase.co
           VITE_SUPABASE_ANON_KEY: ci-test-key
       - name: Install browsers
-        run: npx playwright install --with-deps chromium webkit
+        run: npx playwright install chromium webkit
       - name: End-to-end tests (guest + simulated database)
         run: npm run test:e2e
       - name: Keep screenshots when something fails
