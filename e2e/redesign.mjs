@@ -10,7 +10,7 @@ const noHScroll = () => p.evaluate(() => document.documentElement.scrollWidth <=
 
 await step('first launch', async () => {
   await p.goto(BASE + '/'); await p.waitForTimeout(400)
-  check('splash: logo, tagline, encryption note', await p.locator('.splash-foot').isVisible() && await p.locator('.splash-brand').getByText(/money companion/).isVisible())
+  check('splash: logo tile, Hisaab Wise, tagline, orb (no encryption note)', await p.locator('.splash-mark .logo-mark').isVisible() && /Hisaab Wise/.test(await p.locator('.splash-word').innerText()) && await p.locator('.splash-brand').getByText(/money companion/).isVisible() && await p.locator('.splash-orb .orb').isVisible() && (await p.getByText(/Bank-level encryption/).count()) === 0)
   await p.waitForTimeout(1500)
   check('onboarding on first launch', await p.getByText(/Meet Hisaab AI/).isVisible())
   check('onboarding: no sign-up', (await p.getByText(/sign ?up|create (an )?account|get started/i).count()) === 0)

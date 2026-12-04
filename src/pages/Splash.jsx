@@ -1,10 +1,16 @@
 import { motion, useReducedMotion } from 'framer-motion'
+import { useEffect } from 'react'
 import { LogoMark } from '../components/Logo'
 import Orb from '../ui/Orb'
 
 /** Launch screen: a soft purple glow, the logo tile, "Hisaab Wise", the tagline and the Hisaab AI orb. */
 export default function Splash() {
   const reduce = useReducedMotion()
+  // the page behind matches the splash (no different-coloured strip by the home indicator)
+  useEffect(() => {
+    document.documentElement.classList.add('splashing')
+    return () => document.documentElement.classList.remove('splashing')
+  }, [])
   const enter = (delay, from = {}) => (reduce ? {} : { initial: { opacity: 0, ...from }, animate: { opacity: 1, scale: 1, y: 0 }, transition: { delay, type: 'spring', stiffness: 170, damping: 22 } })
   return (
     <div className="splash-screen" role="status" aria-label="Loading Hisaab Wise">

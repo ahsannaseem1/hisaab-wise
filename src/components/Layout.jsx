@@ -102,7 +102,7 @@ function Dock({ path }) {
               role="link"
               aria-current={active ? 'page' : undefined}
               aria-label={t.label}
-              className={`dock-btn ${active ? 'on' : ''}`}
+              className={`dock-btn ${active ? 'on' : ''} ${t.to === '/add' ? 'dock-add' : ''}`}
               onClick={() => (t.to === path ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate(t.to))}
             >
               {active && (

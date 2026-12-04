@@ -45,8 +45,19 @@
 }
 .splash-mark .logo-mark {
   display: block;
-  border-radius: 31%;
-  box-shadow: 0 26px 46px -14px rgba(116, 62, 228, 0.5);
+  /* the glow follows the tile's rounded shape (a box-shadow on an <svg> is square in Safari) */
+  box-shadow: none !important;
+  filter: drop-shadow(0 18px 22px rgba(116, 62, 228, 0.42));
+}
+/* while the splash shows, the page behind it (incl. the strip by the iPhone home indicator) has the
+   splash colour, so there's no lighter band at the bottom */
+html.splashing,
+html.splashing body {
+  background: #ffffff !important;
+}
+html.splashing[data-theme='dark'],
+html.splashing[data-theme='dark'] body {
+  background: #0b0b10 !important;
 }
 .splash-brand {
   display: flex;
