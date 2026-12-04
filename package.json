@@ -10,7 +10,7 @@
     "preview": "vite preview",
     "predev": "node scripts/copy-ocr.mjs",
     "prebuild": "node scripts/copy-ocr.mjs",
-    "test:unit": "node --test tests/",
+    "test:unit": "node --test tests/*.test.js",
     "test:e2e": "node e2e/run.mjs",
     "test": "npm run lint && npm run test:unit && npm run build && npm run test:e2e"
   },
