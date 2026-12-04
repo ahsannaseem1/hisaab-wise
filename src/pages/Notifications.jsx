@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { AlertTriangle, BellOff, Briefcase, CheckCheck, Trophy, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useOpenAI } from '../components/Layout'
 import Tick from '../components/Tick'
 import { useData } from '../context/DataContext'
 import { todayISO } from '../lib/format'
@@ -31,6 +32,7 @@ function ago(when) {
 export default function Notifications() {
   const data = useData()
   const navigate = useNavigate()
+  const openAI = useOpenAI()
   const name = useUserName().split(' ')[0]
   const read = useReadIds()
   const [filter, setFilter] = useState('all')
@@ -48,7 +50,7 @@ export default function Notifications() {
   }
 
   return (
-    <Screen variant="soft">
+    <Screen variant="soft" className="pg-mid">
       <TopBar left={<BackBtn />} title="Notifications" right={<RoundBtn icon={CheckCheck} label="Mark all as read" onClick={() => markRead(all.map((n) => n.id))} />} />
       <Chips items={FILTERS} value={filter} onChange={setFilter} label="Filter notifications" />
       {groups.length === 0 ? (
@@ -82,7 +84,7 @@ export default function Notifications() {
                             className="btn btn-primary small"
                             onClick={() => {
                               markRead([n.id])
-                              navigate(`/ai?q=${encodeURIComponent(n.ask)}`)
+                              openAI(n.ask)
                             }}
                           >
                             Show me

@@ -99,7 +99,7 @@ export default function TxDetails() {
   ]
 
   return (
-    <Screen variant="sky" className="details">
+    <Screen variant="sky" className="pg-narrow details">
       <TopBar left={<BackBtn />} title="Details" right={<RoundBtn icon={Share2} label="Share" onClick={share} className="glass" />} />
       <motion.div className="details-hero" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
         <motion.span layoutId={`tx-icon-${type}:${row.id}`} className="tx-icon-wrap">

@@ -366,9 +366,11 @@ html {
     display: none;
   }
 }
-html,
+/* No sideways scrolling. NOTE: never put overflow-x:hidden on both html and body together with
+   overscroll-behavior – Chrome on Android then stops scrolling the page completely. clip doesn't
+   create a scroll container, so it's safe. */
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 /* ── swipe to delete ── */

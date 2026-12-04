@@ -223,8 +223,9 @@ export default function Goals() {
     )
 
   return (
-    <Screen variant="soft">
+    <Screen variant="soft" className="pg-wide">
       <TopBar left={<BackBtn />} title="Savings Goals" right={<RoundBtn icon={Plus} label="New goal" onClick={() => setEdit({ open: true, goal: null })} />} />
+      <div className="goals-head">
       <div className="ring-wrap">
         <Ring pct={s.pct} />
         <div className="ring-center">
@@ -246,6 +247,7 @@ export default function Goals() {
           <strong className={s.thisMonth >= 0 ? 'pos' : 'neg'}>{s.thisMonth >= 0 ? '+' : '−'}{money(Math.abs(s.thisMonth), { compact: true })}</strong>
           <small>This month</small>
         </div>
+      </div>
       </div>
       {s.list.length ? (
         <div className="goal-list">

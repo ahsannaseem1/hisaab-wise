@@ -178,7 +178,7 @@ export default function AddTx() {
   const heading = row ? `Edit ${type === 'incomes' ? 'income' : type === 'loans' ? 'loan' : 'expense'}` : type === 'loans' ? 'Add Loan Payment' : 'Add Transaction'
 
   return (
-    <Screen variant="soft" className="add-screen" banners={false}>
+    <Screen variant="soft" className="pg-narrow add-screen" banners={false}>
       <TopBar
         left={<RoundBtn icon={X} label="Close" onClick={() => navigate(-1)} />}
         title={heading}

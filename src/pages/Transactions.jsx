@@ -68,7 +68,7 @@ export default function Transactions() {
   ]
 
   return (
-    <Screen variant="soft">
+    <Screen variant="soft" className="pg-tx">
       <TopBar
         left={<BackBtn to="/" />}
         title="Transactions"
@@ -83,6 +83,8 @@ export default function Transactions() {
         )}
       </AnimatePresence>
 
+      <div className="tx-layout">
+      <div className="txp-aside">
       <div className="hello-row soft">
         <span className="hello">{rows.length} item{rows.length === 1 ? '' : 's'}</span>
         <div className="dropdown pay-filter">
@@ -127,6 +129,8 @@ export default function Transactions() {
         />
       </div>
 
+      </div>
+      <div className="txp-main">
       <Chips items={chips} value={filter} onChange={(v) => setParam('type', v)} label="Filter" />
 
       <section className="card list-card">
@@ -164,6 +168,8 @@ export default function Transactions() {
           <Empty icon={Inbox} title={query ? 'No matches' : 'No transactions'} text={query ? 'Try another word or amount.' : `Nothing here for ${monthLabel(month)}.`} />
         )}
       </section>
+      </div>
+      </div>
     </Screen>
   )
 }

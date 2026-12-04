@@ -106,7 +106,7 @@ export default function Home() {
   }
 
   return (
-    <Screen variant="sky">
+    <Screen variant="sky" className="pg-home">
       <TopBar
         left={<Logo size={34} className="logo-on-sky" />}
         right={
@@ -123,6 +123,8 @@ export default function Home() {
         <MonthPill label={monthLabel(month, 'short')} onPrev={() => stepMonth(-1)} onNext={() => stepMonth(1)} nextDisabled={isCurrentMonth} />
       </div>
 
+      <div className="home-grid">
+      <div className="home-main">
       <div {...swipe}>
         <InkCard
           icon={Wallet}
@@ -160,8 +162,9 @@ export default function Home() {
       </motion.nav>
 
       <SpendingCard expenses={expenses} />
+      </div>
 
-      <motion.section className="card" {...rise(3)}>
+      <motion.section className="card home-tx" {...rise(3)}>
         <div className="card-head">
           <h2>Transactions</h2>
           <button type="button" className="link-btn" onClick={() => navigate('/transactions')}>
@@ -192,6 +195,7 @@ export default function Home() {
           <Empty icon={Inbox} title={`Nothing in ${monthLabel(month)} yet`} text="Tap + to add your first income or expense." />
         )}
       </motion.section>
+      </div>
     </Screen>
   )
 }

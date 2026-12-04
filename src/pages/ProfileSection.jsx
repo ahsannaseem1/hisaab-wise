@@ -424,7 +424,7 @@ export default function ProfileSection() {
   if (!entry) return <Navigate to="/profile" replace />
   const [title, Body] = entry
   return (
-    <Screen variant="soft">
+    <Screen variant="soft" className="pg-mid">
       <TopBar left={<BackBtn />} title={title} />
       <Body navigate={navigate} />
     </Screen>

@@ -41,7 +41,7 @@ export default function Loans() {
   }
 
   return (
-    <Screen variant="sky">
+    <Screen variant="sky" className="pg-mid">
       <TopBar left={<BackBtn />} title="Loans" right={<RoundBtn icon={Plus} label="Add loan payment" onClick={() => navigate('/add?type=loans')} className="glass" />} />
       <InkCard
         icon={HandCoins}

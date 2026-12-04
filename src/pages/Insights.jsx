@@ -288,7 +288,7 @@ export default function Insights() {
   const ink = theme === 'dark' ? { grid: 'rgba(255,255,255,0.07)', axis: '#8b939b', line: '#f2f4f6' } : { grid: 'rgba(0,0,0,0.06)', axis: '#86868b', line: '#121212' }
 
   return (
-    <Screen variant="soft">
+    <Screen variant="soft" className="pg-wide">
       <TopBar
         title="Insights"
         large
@@ -335,7 +335,8 @@ export default function Insights() {
         </motion.div>
       </div>
 
-      <section className="card">
+      <div className="ins-grid">
+      <section className="card span-2">
         <div className="card-head">
           <h2>Income vs expenses</h2>
           <span className="legend">
@@ -446,6 +447,7 @@ export default function Insights() {
         </section>
       )}
 
+      </div>
       <section className="card month-list">
         <div className="card-head">
           <h2>Month by month</h2>

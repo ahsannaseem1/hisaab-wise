@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { Clock, PieChart, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useOpenAI } from '../components/Layout'
 import BudgetSheet from '../components/BudgetSheet'
 import Tick from '../components/Tick'
 import { useData } from '../context/DataContext'
@@ -27,6 +28,7 @@ function budgetTip(list, daysLeft) {
 export default function Budgets() {
   const { categories, expenses, month, busy } = useData()
   const navigate = useNavigate()
+  const openAI = useOpenAI()
   const [sheet, setSheet] = useState({ open: false, category: null })
   const list = useMemo(() => budgets(categories, expenses, month), [categories, expenses, month])
   const total = sumAmt(list.map((b) => ({ amount: b.limit })))
@@ -36,7 +38,7 @@ export default function Budgets() {
   const tip = budgetTip(list, days)
 
   return (
-    <Screen variant="sky">
+    <Screen variant="sky" className="pg-mid">
       <TopBar left={<BackBtn />} title="Budget Planner" right={<RoundBtn icon={Plus} label="Add a budget" onClick={() => setSheet({ open: true, category: null })} className="glass" />} />
       <InkCard
         icon={Clock}
@@ -87,7 +89,7 @@ export default function Budgets() {
       <motion.div className="ai-tip" {...rise(list.length + 1)}>
         <Orb size={40} />
         <p>{tip.text}</p>
-        <button type="button" className="btn btn-primary small" onClick={() => navigate(`/ai?q=${encodeURIComponent(tip.ask)}`)}>
+        <button type="button" className="btn btn-primary small" onClick={() => openAI(tip.ask)}>
           Ask
           <Tick />
         </button>

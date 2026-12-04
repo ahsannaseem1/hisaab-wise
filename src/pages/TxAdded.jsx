@@ -45,7 +45,7 @@ export default function TxAdded() {
   const left = cat?.budget ? cat.budget - spent : null
 
   return (
-    <Screen variant="sky" className="added" banners={false}>
+    <Screen variant="sky" className="pg-narrow added" banners={false}>
       <TopBar left={<RoundBtn icon={X} label="Close" onClick={() => navigate('/', { replace: true })} className="glass" />} />
       <div className="added-hero">
         <div className="added-burst" aria-hidden="true">

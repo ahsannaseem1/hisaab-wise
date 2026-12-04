@@ -1,14 +1,80 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { BarChart3, Home, Plus, UserRound } from 'lucide-react'
-import { useEffect, useRef } from 'react'
+import { BarChart3, Bell, HandCoins, Home, List, PieChart, Plus, Target, UserRound } from 'lucide-react'
+import { Suspense, createContext, lazy, useCallback, useContext, useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import Orb from '../ui/Orb'
+import Logo from './Logo'
 import { RefreshPill } from './BrandLoader'
 import PasskeyOffer from './PasskeyOffer'
 import Tick from './Tick'
 import UndoToast from './UndoToast'
 import usePullToRefresh from './usePullToRefresh'
+
+const AiChat = lazy(() => import('../pages/Ai'))
+const DESKTOP = '(min-width: 1100px)'
+const useDesktop = () => {
+  const [d, setD] = useState(() => window.matchMedia(DESKTOP).matches)
+  useEffect(() => {
+    const mq = window.matchMedia(DESKTOP)
+    const on = () => setD(mq.matches)
+    mq.addEventListener('change', on)
+    return () => mq.removeEventListener('change', on)
+  }, [])
+  return d
+}
+
+// Open Hisaab AI: a side panel on computers, the full chat screen on phones and tablets.
+const AiCtx = createContext(null)
+// eslint-disable-next-line react-refresh/only-export-components
+export const useOpenAI = () => useContext(AiCtx)
+
+// Computers: a glass sidebar instead of the floating tab bar.
+const SIDE = [
+  { to: '/', label: 'Home', Icon: Home },
+  { to: '/transactions', label: 'Transactions', Icon: List },
+  { to: '/insights', label: 'Insights', Icon: BarChart3 },
+  { to: '/budgets', label: 'Budgets', Icon: PieChart },
+  { to: '/goals', label: 'Savings goals', Icon: Target },
+  { to: '/loans', label: 'Loans', Icon: HandCoins },
+  { to: '/notifications', label: 'Notifications', Icon: Bell },
+  { to: '/profile', label: 'Profile', Icon: UserRound },
+]
+function Sidebar({ path, openAI }) {
+  const navigate = useNavigate()
+  return (
+    <aside className="sidebar">
+      <div className="side-brand">
+        <Logo size={36} />
+      </div>
+      <button type="button" className="btn-primary-lg side-add" onClick={() => navigate('/add')}>
+        <Plus size={19} /> Add transaction
+        <Tick />
+      </button>
+      <nav className="side-nav" aria-label="Main">
+        {SIDE.map((t) => {
+          const active = t.to === '/' ? path === '/' : path.startsWith(t.to)
+          return (
+            <button key={t.to} type="button" role="link" aria-current={active ? 'page' : undefined} className={`side-link ${active ? 'on' : ''}`} onClick={() => navigate(t.to)}>
+              {active && <motion.span layoutId="side-active" className="side-active" transition={{ type: 'spring', stiffness: 420, damping: 30 }} />}
+              <t.Icon size={20} strokeWidth={1.9} />
+              <span>{t.label}</span>
+              <Tick />
+            </button>
+          )
+        })}
+      </nav>
+      <button type="button" className="side-ai" onClick={() => openAI()}>
+        <Orb size={44} />
+        <span>
+          <strong>Ask Hisaab AI</strong>
+          <small>Private, on this device</small>
+        </span>
+        <Tick />
+      </button>
+    </aside>
+  )
+}
 
 // Screens that show the floating tab bar (the rest are full-screen flows with a back button).
 const TABS = [
@@ -23,6 +89,7 @@ const DARK_TOP = ['/scan']
 
 function Dock({ path }) {
   const navigate = useNavigate()
+  const openAI = useOpenAI()
   return (
     <div className="dock-wrap">
       <nav className="dock" aria-label="Main">
@@ -48,7 +115,7 @@ function Dock({ path }) {
           )
         })}
       </nav>
-      <motion.button type="button" whileTap={{ scale: 0.9 }} className="dock-ai" aria-label="Ask Hisaab AI" onClick={() => navigate('/ai')}>
+      <motion.button type="button" whileTap={{ scale: 0.9 }} className="dock-ai" aria-label="Ask Hisaab AI" onClick={() => openAI()}>
         <motion.span layoutId="ai-orb" style={{ display: 'grid' }}>
           <Orb size={58} />
         </motion.span>
@@ -68,6 +135,13 @@ export default function Layout() {
   const prev = useRef(path)
   const canPull = path === '/' || path === '/transactions'
   const pull = usePullToRefresh(canPull ? refresh : () => {})
+  const desktop = useDesktop()
+  const navigateTo = useNavigate()
+  const [panel, setPanel] = useState(null) // { q, n } while the AI side panel is open
+  const openAI = useCallback((q) => (desktop ? setPanel((p) => ({ q, n: (p?.n || 0) + 1 })) : navigateTo(q ? `/ai?q=${encodeURIComponent(q)}` : '/ai')), [desktop, navigateTo])
+  useEffect(() => {
+    if (!desktop) setPanel(null)
+  }, [desktop])
 
   useEffect(() => {
     if (!DARK_TOP.includes(path)) return
@@ -89,7 +163,9 @@ export default function Layout() {
   }, [path])
 
   return (
-    <div className={`app ${dock ? 'with-dock' : ''}`}>
+    <AiCtx.Provider value={openAI}>
+    <div className={`app ${dock ? 'with-dock' : ''} ${panel ? 'with-panel' : ''}`}>
+      <Sidebar path={path} openAI={openAI} />
       {/* Pull-to-refresh indicator: follows the finger, spins once released */}
       {canPull && (
         <div className="ptr" style={{ transform: `translate(-50%, ${pull.offset - 56}px) scale(${0.6 + Math.min(1, pull.offset / 70) * 0.4})`, opacity: Math.min(1, pull.offset / 60) }} aria-hidden="true">
@@ -104,6 +180,16 @@ export default function Layout() {
       </motion.div>
       <UndoToast />
       {dock && <Dock path={path} />}
+      <AnimatePresence>
+        {panel && (
+          <motion.aside key="ai-panel" className="ai-side" initial={{ x: '105%' }} animate={{ x: 0 }} exit={{ x: '105%' }} transition={{ type: 'spring', stiffness: 320, damping: 34 }} aria-label="Hisaab AI">
+            <Suspense fallback={null}>
+              <AiChat key={panel.n} panel initialQ={panel.q} onClose={() => setPanel(null)} />
+            </Suspense>
+          </motion.aside>
+        )}
+      </AnimatePresence>
     </div>
+    </AiCtx.Provider>
   )
 }

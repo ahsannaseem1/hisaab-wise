@@ -244,7 +244,7 @@ function Reply({ msg, animate, onTyped, onAction }) {
   )
 }
 
-export default function Ai() {
+export default function Ai({ panel = false, onClose, initialQ }) {
   const data = useData()
   const { save } = data
   const navigate = useNavigate()
@@ -287,9 +287,9 @@ export default function Ai() {
 
   // ?q=… (from budgets / notifications) → ask straight away
   useEffect(() => {
-    const q = params.get('q')
+    const q = initialQ || (!panel && params.get('q'))
     if (q) {
-      setParams({}, { replace: true })
+      if (!panel) setParams({}, { replace: true })
       ask(q)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -320,12 +320,12 @@ export default function Ai() {
   const empty = msgs.length === 0
 
   return (
-    <div className="ai-screen">
+    <div className={`ai-screen ${panel ? 'ai-panel' : ''}`}>
       <div className="ai-sky" aria-hidden="true">
         <span className="sky-dots" />
       </div>
       <header className="ai-top">
-        <RoundBtn icon={X} label="Close" onClick={() => navigate(-1)} className="glass" />
+        <RoundBtn icon={X} label="Close" onClick={() => (panel ? onClose() : navigate(-1))} className="glass" />
         <span className="grow" />
         <RoundBtn icon={ScanLine} label="Scan receipt" onClick={() => navigate('/scan')} className="glass" />
         <RoundBtn icon={History} label="Chat history" onClick={() => setHistory(true)} className="glass" />

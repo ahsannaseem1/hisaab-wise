@@ -42,8 +42,10 @@ export default function Profile() {
   }
 
   return (
-    <Screen variant="sky">
+    <Screen variant="sky" className="pg-profile">
       <TopBar title="Profile" right={<RoundBtn icon={Settings} label="Appearance" onClick={() => go('appearance')} className="glass" />} />
+      <div className="profile-cols">
+      <div className="profile-left">
       <motion.div className="profile-head" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
         <button type="button" className="avatar-xl" onClick={() => go('personal')} aria-label="Edit personal information">
           <span>{initials(name) || '?'}</span>
@@ -62,6 +64,8 @@ export default function Profile() {
         </div>
       </div>
 
+      </div>
+      <div className="profile-right">
       <motion.section className="menu-group" {...rise(1)}>
         <Row icon={UserRound} label="Personal information" onClick={() => go('personal')} />
         <Row icon={CreditCard} label="Payment methods" value={`${card} active`} onClick={() => go('payments')} />
@@ -91,6 +95,8 @@ export default function Profile() {
         <Row icon={LogOut} label={isGuest ? 'Exit guest mode' : 'Log out'} danger onClick={logout} />
       </motion.section>
       <p className="private-note">Private app · accounts are created by the owner only</p>
+      </div>
+      </div>
     </Screen>
   )
 }

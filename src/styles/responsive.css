@@ -1,0 +1,373 @@
+/* ═══════════════ Responsive: phone · tablet · computer ═══════════════
+   Phones (< 720px) keep the mobile design exactly. Tablets get a wider column with two-column grids.
+   Computers (≥ 1100px) get a glass sidebar instead of the floating tab bar, dashboard grids, and the
+   AI chat as a side panel. */
+
+/* desktop-only pieces are hidden on phones/tablets */
+.sidebar,
+.ai-side {
+  display: none;
+}
+
+@media (min-width: 720px) {
+  html,
+  body {
+    background-color: var(--bg);
+  }
+  .app {
+    max-width: none;
+    box-shadow: none !important;
+  }
+  .ambient {
+    width: 100%;
+  }
+  .ambient .b1 {
+    width: 46vw;
+    height: 46vw;
+  }
+  .ambient .b2 {
+    width: 40vw;
+    height: 40vw;
+  }
+  .ambient .b3 {
+    width: 44vw;
+    height: 44vw;
+  }
+  .screen-in {
+    max-width: 780px;
+    margin: 0 auto;
+    padding-left: 24px;
+    padding-right: 24px;
+  }
+  .screen-in .chips,
+  .ai-foot .chips {
+    margin: 0 -24px;
+    padding: 2px 24px;
+  }
+  .pg-narrow .screen-in {
+    max-width: 640px;
+  }
+  .home-grid,
+  .home-main,
+  .tx-layout,
+  .txp-aside,
+  .txp-main {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
+  }
+  .home-main {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .home-main > :first-child {
+    grid-column: 1 / -1;
+  }
+  .home-main > .quick {
+    grid-template-columns: 1fr 1fr;
+    align-content: stretch;
+  }
+  .sum-tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .ins-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+  .ins-grid .span-2 {
+    grid-column: 1 / -1;
+  }
+  .budget-list,
+  .goal-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .goals-head {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 28px;
+    align-items: center;
+  }
+  .goals-head .ring-wrap {
+    margin: 0;
+  }
+  .cat-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+  .ink-card .money-xl {
+    font-size: 2.9rem;
+  }
+  .onboarding,
+  .login-screen {
+    max-width: 520px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .sidebar {
+    position: fixed;
+    top: 16px;
+    bottom: 16px;
+    left: 16px;
+    z-index: 50;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    width: 236px;
+    padding: 18px 12px;
+    border-radius: 28px;
+    background-color: var(--glass-fill-strong);
+    background-image: var(--glass-sheen);
+    box-shadow: var(--glass-rim), var(--glass-drop);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+    overflow-y: auto;
+  }
+  .side-brand {
+    padding: 4px 8px 6px;
+  }
+  .side-brand .logo-name {
+    font-size: 1.2rem;
+  }
+  .side-add {
+    min-height: 48px;
+    font-size: 0.95rem;
+  }
+  .side-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .side-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 46px;
+    padding: 0 14px;
+    border-radius: 16px;
+    color: var(--text-2);
+    font-weight: 500;
+    font-size: 0.95rem;
+    text-align: left;
+    isolation: isolate;
+  }
+  .side-link:hover {
+    background: var(--surface-3);
+  }
+  .side-link.on {
+    color: var(--text);
+  }
+  .side-link > svg,
+  .side-link > span:not(.side-active) {
+    position: relative;
+    z-index: 1;
+  }
+  .side-link.on {
+    color: var(--primary);
+  }
+  .side-active {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    border-radius: inherit;
+    background: var(--primary-soft-2);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), inset 0 0 0 1px rgba(255, 255, 255, 0.4);
+  }
+  :root[data-theme='dark'] .side-active {
+    background: rgba(255, 255, 255, 0.12);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  }
+  .side-ai {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: auto;
+    padding: 10px;
+    border-radius: 20px;
+    text-align: left;
+    background: var(--surface-3);
+  }
+  .side-ai strong {
+    display: block;
+    font-size: 0.92rem;
+    font-weight: 600;
+  }
+  .side-ai small {
+    font-size: 0.74rem;
+    color: var(--muted);
+  }
+  .dock-wrap {
+    display: none !important;
+  }
+  .app {
+    padding-left: 268px;
+    transition: padding-right 0.35s ease;
+  }
+  .app.with-dock .screen-in {
+    padding-bottom: 48px;
+  }
+  .app.with-panel {
+    padding-right: 432px;
+  }
+  .screen-in {
+    max-width: 1200px;
+    padding: 28px 32px 48px;
+  }
+  .pg-mid .screen-in {
+    max-width: 880px;
+  }
+  .pg-narrow .screen-in {
+    max-width: 680px;
+  }
+  /* the logo lives in the sidebar on computers */
+  .pg-home .topbar .logo-on-sky {
+    visibility: hidden;
+  }
+  .pg-home .home-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .home-tx {
+    position: sticky;
+    top: 24px;
+  }
+  .tx-layout {
+    display: grid;
+    grid-template-columns: 380px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .txp-aside {
+    position: sticky;
+    top: 24px;
+  }
+  .ins-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .ins-grid .span-2 {
+    grid-column: span 2;
+  }
+  .app.with-panel .ins-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .budget-list,
+  .goal-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .profile-cols {
+    display: grid;
+    grid-template-columns: 340px minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+  }
+  .profile-left,
+  .profile-right {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .profile-left {
+    position: sticky;
+    top: 24px;
+  }
+  .cat-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .undo-toast {
+    bottom: 28px;
+    left: calc(50% + 134px);
+  }
+  .app.with-panel .undo-toast {
+    left: calc(50% - 82px);
+  }
+  .ptr {
+    display: none;
+  }
+  /* AI side panel */
+  .ai-side {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 70;
+    display: block;
+    width: 400px;
+    border-radius: 28px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background-color: var(--glass-fill-strong);
+    background-image: var(--glass-sheen);
+    box-shadow: var(--glass-rim), 0 24px 60px -24px rgba(0, 0, 0, 0.45);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .ai-panel {
+    min-height: 100%;
+    max-width: none;
+    margin: 0;
+  }
+  .ai-panel .ai-top {
+    padding-top: 16px;
+  }
+  .ai-panel .ai-foot {
+    background: linear-gradient(180deg, transparent, var(--glass-fill-strong) 22%);
+  }
+  .ai-panel .ai-hello {
+    font-size: 1.6rem;
+  }
+  .ai-panel .ai-welcome .orb {
+    width: 120px;
+    height: 120px;
+  }
+  /* a full-page AI chat on a computer: centred */
+  .ai-screen:not(.ai-panel) {
+    max-width: 760px;
+  }
+  /* sheets are centred dialogs on computers */
+  .sheet {
+    max-width: 560px;
+  }
+}
+
+@media (min-width: 1500px) {
+  .budget-list,
+  .goal-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1100px) {
+  /* with the AI panel open there's less room: stack the two-column screens */
+  .app.with-panel .pg-home .home-grid,
+  .app.with-panel .tx-layout,
+  .app.with-panel .profile-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app.with-panel .home-tx,
+  .app.with-panel .txp-aside,
+  .app.with-panel .profile-left {
+    position: static;
+  }
+  .ai-panel .ai-top {
+    background: linear-gradient(180deg, var(--glass-fill-strong) 70%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    border-radius: 28px 28px 0 0;
+  }
+}
+@media (min-width: 1500px) {
+  .app.with-panel .pg-home .home-grid {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  }
+  .app.with-panel .home-tx {
+    position: sticky;
+  }
+}
