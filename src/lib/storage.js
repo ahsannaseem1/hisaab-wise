@@ -5,7 +5,7 @@
 //   and synced to their account by lib/userPrefs.js, so they follow them to any device.
 // localStorage can throw (private mode, blocked storage) – never let it crash the app.
 
-const USER_KEYS = new Set(['pl:theme', 'pl:palette', 'pl:currency', 'pl:deductLoans', 'pl:sounds', 'pl:haptics', 'pl:payMethods', 'pl:notifRead', 'pl:notifSettings', 'pl:hideAmounts', 'pl:displayName', 'pl:aiPrefs', 'pl:catLayout'])
+const USER_KEYS = new Set(['pl:theme', 'pl:currency', 'pl:deductLoans', 'pl:sounds', 'pl:haptics', 'pl:payMethods', 'pl:notifRead', 'pl:notifSettings', 'pl:hideAmounts', 'pl:displayName', 'pl:aiPrefs', 'pl:catLayout'])
 export const isUserPref = (key) => USER_KEYS.has(key) || key.startsWith('pl:sound:') || key.startsWith('pl:lastPay:')
 
 let userId = null // set by userPrefs when someone signs in (null on the login screen)
@@ -32,9 +32,9 @@ export function readPref(key, fallback) {
 export function writePref(key, value, { silent = false } = {}) {
   try {
     localStorage.setItem(scoped(key), JSON.stringify(value))
-    // The last theme/palette used also stays as the device default, so the login screen and the very first
+    // The last light/dark mode used also stays as the device default, so the login screen and the very first
     // paint (public/theme-init.js) match whoever used the app last.
-    if ((key === 'pl:theme' || key === 'pl:palette') && userId) localStorage.setItem(key, JSON.stringify(value))
+    if (key === 'pl:theme' && userId) localStorage.setItem(key, JSON.stringify(value))
   } catch {
     /* ignore */
   }

@@ -4,7 +4,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { Toaster } from 'sonner'
 import Layout from './components/Layout'
 import UpdatePrompt from './components/UpdatePrompt'
-import Ambient from './ui/Ambient'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
@@ -126,7 +125,6 @@ export default function App() {
   return (
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
-        <Ambient />
         <Toasts />
         <UpdatePrompt />
         {isConfigured ? (

@@ -11,7 +11,7 @@ import { sounds } from '../lib/sound'
 import Money from '../ui/Money'
 import { Bar, PrimaryBtn, RoundBtn, Screen, TopBar } from '../ui/kit'
 
-const COLORS = ['#2480B0', '#28AC54', '#7044D4', '#E8890C', '#CC1C30', '#78B0D0']
+const COLORS = ['#743EE4', '#28AC54', '#A47BF5', '#E8890C', '#CC1C30', '#5B2BC9']
 const rand = (a, b) => a + Math.random() * (b - a)
 
 export default function TxAdded() {

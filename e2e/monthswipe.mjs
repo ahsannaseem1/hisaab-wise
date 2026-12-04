@@ -20,7 +20,7 @@ check('going back: the old card flies off to the right', f.some((x) => x.n === 2
 const sc = f.filter((x) => x.n >= 1).map((x) => x.s[x.s.length - 1])
 check('the next month rises from the stack (grows to full size)', sc.some((v) => v < 0.97) && Math.abs(sc[sc.length - 1] - 1) < 0.01, sc.slice(0, 5).map((v) => v.toFixed(2)).join(','))
 check('no glass blur while the cards move (keeps it smooth)', f.filter((x) => x.n === 2).every((x) => x.blur.every((b) => !b || b === 'none')))
-check('glass blur back once it settles', /blur/.test(f[f.length - 1].blur[0] || ''), f[f.length - 1].blur[0])
+check('settles: one card, full size, in place', f[f.length - 1].n === 1 && Math.abs(f[f.length - 1].s[0] - 1) < 0.01 && Math.abs(f[f.length - 1].x[0] - 16) < 4, JSON.stringify(f[f.length - 1]))
 const after = await label()
 check('balance changed to the other month', after !== before, `${before} → ${after}`)
 check('month label + pill changed together', /Balance · /.test(await p.locator('.ink-label').first().innerText()) && /Nov|Oct|Sep|Dec|Jan/.test(await p.locator('.month-pill').innerText()))

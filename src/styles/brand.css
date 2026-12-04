@@ -1,0 +1,84 @@
+/* ═══════════════ Hisaab Wise brand: clean & flat, white & purple / black & purple ═══════════════
+   Loaded last. Overrides what's left of the earlier glass / sky looks in other files. */
+
+/* the logo: "Hisaab" bold in the text colour, "Wise" regular in the brand purple (as in the logo) */
+:root {
+  --brand-wise: #652cd1;
+}
+:root[data-theme='dark'] {
+  --brand-wise: #8a5cf0; /* a touch lighter so it stays readable on #141218 */
+}
+.logo-name,
+.logo-on-sky .logo-name {
+  color: var(--text);
+  font-weight: 700;
+}
+.logo-wise,
+.logo-on-sky .logo-wise,
+.boot-name span {
+  color: var(--brand-wise);
+  font-weight: 400;
+  font-style: normal;
+}
+.logo-mark,
+.logo-on-sky .logo-mark {
+  box-shadow: none;
+  border-radius: 31%;
+}
+
+/* flat: no frosted glass anywhere – except the Hisaab AI orb's see-through bottom half */
+*:not(.orb-lens) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.status-veil {
+  background: var(--bg) !important;
+}
+
+/* plain page backgrounds (no sky gradients, no glow) */
+html,
+.ambient {
+  background-color: var(--bg);
+}
+.screen-sky,
+.screen-soft,
+.splash-screen,
+.login-screen,
+.onboarding,
+.ai-screen {
+  background-image: none !important;
+}
+
+/* on the purple hero cards everything is white (green / blue / red don't read on purple) */
+.ink-card .ink-pill,
+.ink-card .ink-pill.tone-pos,
+.ink-card .ink-pill.tone-neg,
+.ink-card .ink-pill.tone-muted {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  border: 0;
+}
+.ink-card .ink-tile-icon,
+.ink-card .ink-tile-icon.tone-income,
+.ink-card .ink-tile-icon.tone-expense {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+}
+.ink-card .ink-label,
+.ink-card .ink-tile small {
+  color: rgba(255, 255, 255, 0.8);
+}
+.ink-card .money-frac {
+  color: rgba(255, 255, 255, 0.55);
+}
+/* the month deck under the balance card: purple, like the card */
+.ink-deck,
+.ink-deck::after,
+:root[data-theme='dark'] .ink-deck,
+:root[data-theme='dark'] .ink-deck::after {
+  background: linear-gradient(180deg, var(--hero-1), var(--hero-2));
+}
+.ink-swipe.is-moving .ink-card,
+:root[data-theme='dark'] .ink-swipe.is-moving .ink-card {
+  background: linear-gradient(150deg, var(--hero-1), var(--hero-2)) !important;
+}

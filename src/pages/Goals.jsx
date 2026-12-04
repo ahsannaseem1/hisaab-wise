@@ -15,7 +15,7 @@ import Money from '../ui/Money'
 import { BackBtn, Bar, Empty, IconTile, PrimaryBtn, RoundBtn, Screen, TopBar, rise } from '../ui/kit'
 
 export const GOAL_ICONS = { shield: ShieldCheck, travel: Plane, laptop: Laptop, home: Home, car: Car, gift: Gift, education: GraduationCap, phone: Smartphone, heart: Heart, target: Target }
-const GOAL_COLORS = ['#28AC54', '#2480B0', '#7044D4', '#E8890C', '#CC1C30', '#0E9AA7']
+const GOAL_COLORS = ['#28AC54', '#743EE4', '#2480B0', '#E8890C', '#CC1C30', '#0E9AA7']
 
 function Ring({ pct }) {
   const r = 70
@@ -24,8 +24,8 @@ function Ring({ pct }) {
     <svg viewBox="0 0 170 170" className="ring" aria-hidden="true">
       <defs>
         <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="var(--sky-2)" />
-          <stop offset="100%" stopColor="#5ab8ee" />
+          <stop offset="0%" stopColor="var(--hero-2, #5b2bc9)" />
+          <stop offset="100%" stopColor="var(--hero-1, #8455ec)" />
         </linearGradient>
       </defs>
       <circle cx="85" cy="85" r={r} fill="none" stroke="var(--surface-2)" strokeWidth="14" />

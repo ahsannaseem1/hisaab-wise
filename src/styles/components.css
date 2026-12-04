@@ -1123,9 +1123,6 @@
   border-radius: 50%;
   background: var(--primary);
 }
-:root[data-palette='graphite']:not([data-theme='dark']) .dock-active {
-  background: #52525b;
-}
 .dock-ai {
   position: relative;
   display: grid;
@@ -1179,11 +1176,11 @@ button:active .orb {
   position: absolute;
   inset: 0;
   border-radius: 50%;
-  -webkit-backdrop-filter: blur(3px) brightness(1.15) saturate(0);
-  backdrop-filter: blur(3px) brightness(1.15) saturate(0);
+  -webkit-backdrop-filter: blur(7px) brightness(1.08) saturate(0.4) !important;
+  backdrop-filter: blur(7px) brightness(1.08) saturate(0.4) !important;
 }
 .orb-lens-svg .orb-lens {
-  backdrop-filter: url(#hw-orb-lens) blur(2px) brightness(1.15) saturate(0);
+  backdrop-filter: url(#hw-orb-lens) blur(6px) brightness(1.08) saturate(0.4) !important;
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
   .orb-lens {

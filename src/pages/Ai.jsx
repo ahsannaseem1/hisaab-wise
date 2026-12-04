@@ -314,7 +314,7 @@ export default function Ai({ panel = false, onClose, initialQ }) {
       }
       if (a.kind === 'createGoal') {
         if (!data.features.goals) return toast.error('Savings goals need the one-time database update first.')
-        await save('goals', { name: a.payload.name, target: a.payload.target, target_date: monthsFromNow(a.payload.months || 12), icon: 'target', color: '#2480B0' })
+        await save('goals', { name: a.payload.name, target: a.payload.target, target_date: monthsFromNow(a.payload.months || 12), icon: 'target', color: '#743EE4' })
         toast.success('Goal created', { action: { label: 'View', onClick: () => navigate('/goals') } })
       }
       sounds.success()

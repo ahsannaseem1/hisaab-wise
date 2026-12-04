@@ -53,7 +53,10 @@ void main(){
   col+=vec3(1.0)*rim*(0.3+0.55*smoothstep(0.2,-0.95,p.y))*(0.9+0.1*sin(u_t*1.4+x*3.0));
   col*=1.0-0.25*smoothstep(0.978,0.997,r);
   col=min(col,vec3(1.0));
-  float a=0.98*inside;
+  // the silver half below the S is see-through frosted glass (the page shows through, blurred by
+  // .orb-lens); the dark top, the light line and the rim stay solid
+  float topPart=smoothstep(-0.03,0.04,d);
+  float a=inside*clamp(mix(0.58,0.98,topPart)+core*0.6+rim*0.6,0.0,1.0);
   gl_FragColor=vec4(col*a,a);
 }`
 

@@ -8,7 +8,6 @@ import CurrencyPicker from '../components/CurrencyPicker'
 import ChangePassword from '../components/ChangePassword'
 import FaceIdSettings from '../components/FaceIdSettings'
 import SoundLab from '../components/SoundLab'
-import ThemePicker from '../components/ThemePicker'
 import Tick from '../components/Tick'
 import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
@@ -419,12 +418,7 @@ function Appearance() {
   const { theme, toggle } = useTheme()
   return (
     <section className="card prefs-card">
-      <SwitchRow icon={theme === 'dark' ? Moon : Sun} title="Dark mode" checked={theme === 'dark'} onChange={toggle} />
-      <div className="pref-sub">
-        <strong>Theme</strong>
-        <small className="muted">Each one has a light and a dark version</small>
-      </div>
-      <ThemePicker />
+      <SwitchRow icon={theme === 'dark' ? Moon : Sun} title="Dark mode" text={theme === 'dark' ? 'Black & purple' : 'White & purple'} checked={theme === 'dark'} onChange={toggle} />
     </section>
   )
 }

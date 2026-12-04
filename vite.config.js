@@ -16,8 +16,8 @@ export default defineConfig({
         name: 'Hisaab Wise',
         short_name: 'Hisaab Wise',
         description: 'Private income & expense tracker',
-        theme_color: '#f2f2f5',
-        background_color: '#f2f2f5', // Android's own launch screen (icon on white), then the in-app splash
+        theme_color: '#f7f6fb',
+        background_color: '#f7f6fb', // Android's own launch screen (icon on white), then the in-app splash
         display: 'standalone',
         orientation: 'portrait',
         start_url: '/',

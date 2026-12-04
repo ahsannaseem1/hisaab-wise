@@ -78,7 +78,7 @@ export default function Profile() {
       <motion.section className="menu-group" {...rise(2)}>
         <Row icon={HandCoins} label="Loans" onClick={() => navigate('/loans')} />
         <Row icon={Tags} label="Categories & budgets" onClick={() => go('categories')} />
-        <Row icon={Palette} label="Appearance" value="Theme, dark mode" onClick={() => go('appearance')} />
+        <Row icon={Palette} label="Appearance" value="Dark mode" onClick={() => go('appearance')} />
         <Row icon={Volume2} label="Sounds & haptics" onClick={() => go('sounds')} />
         <Row icon={FileSpreadsheet} label="Import from Excel" onClick={() => go('import')} />
         <Row
