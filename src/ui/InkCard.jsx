@@ -3,9 +3,10 @@ import { ArrowUpRight, TrendingDown, TrendingUp } from 'lucide-react'
 import { createElement } from 'react'
 import Tick from '../components/Tick'
 import Money from './Money'
+import RollingMoney from './RollingMoney'
 
 /** The dark "hero" card: icon + label, big amount, a pill, and two tiles underneath. */
-export function InkCard({ icon, label, value, right, pill, pillTone = 'pos', tiles, children, className = '', ...rest }) {
+export function InkCard({ icon, label, value, right, pill, pillTone = 'pos', tiles, children, className = '', roll = false, rollFrom, ...rest }) {
   return (
     <motion.section className={`ink-card ${className}`} initial={{ opacity: 0, y: 16, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 240, damping: 26 }} {...rest}>
       <div className="ink-main">
@@ -17,7 +18,7 @@ export function InkCard({ icon, label, value, right, pill, pillTone = 'pos', til
         </div>
         {value !== undefined && (
           <div className="ink-value">
-            <Money value={value} count className="money-xl" />
+            {roll ? <RollingMoney value={value} from={rollFrom} className="money-xl" /> : <Money value={value} count className="money-xl" />}
             {children}
           </div>
         )}

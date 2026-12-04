@@ -1392,3 +1392,42 @@ button:active .orb {
 .screen:has(.banners > *) .sky {
   height: 500px;
 }
+
+/* ═══════════════ Rolling digits (balance card month change) ═══════════════ */
+.rolling .roll-col,
+.rolling .roll-sep {
+  display: inline-block;
+  height: 1.12em;
+  line-height: 1.12em;
+  vertical-align: bottom;
+}
+.rolling .roll-col {
+  position: relative;
+  clip-path: inset(0 -0.3em); /* hide the other digits above/below, never the sides */
+}
+.rolling .roll-size {
+  visibility: hidden;
+}
+.rolling .roll-strip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  translate: -50% 0;
+  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+  will-change: transform;
+}
+.rolling .roll-strip > span {
+  height: 1.12em;
+}
+.rolling.no-roll .roll-strip {
+  transition: none;
+}
+
+/* balance card month slide: room for the 3D turn, the leaving card stays in place while it fades */
+.ink-swipe {
+  position: relative;
+  perspective: 1000px;
+}

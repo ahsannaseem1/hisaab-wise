@@ -15,26 +15,30 @@ import Sheet from './Sheet'
 import { sounds } from '../lib/sound'
 import Tick from './Tick'
 
-export default function CategorySheet({ open, category, onClose }) {
+/** Add / edit a category. kind: 'expense' | 'income'. preset: a suggestion to start from (name, icon, color). */
+export default function CategorySheet({ open, category, kind = 'expense', preset = null, onClose }) {
+  const k = category?.kind || kind
   return (
-    <Sheet open={open} onClose={onClose} title={category ? 'Edit category' : 'New category'}>
-      <CategoryForm key={category?.id ?? 'new'} category={category} onDone={onClose} />
+    <Sheet open={open} onClose={onClose} title={category ? 'Edit category' : k === 'income' ? 'New income category' : 'New category'}>
+      <CategoryForm key={category?.id ?? `new-${k}-${preset?.name || ''}`} category={category} kind={k} preset={preset} onDone={onClose} />
     </Sheet>
   )
 }
 
-function CategoryForm({ category, onDone }) {
-  const { categories, expenses, save, remove } = useData()
+function CategoryForm({ category, kind, preset, onDone }) {
+  const { categories: expenseCats, incomeCategories, expenses, incomes, save, remove } = useData()
+  const income = kind === 'income'
+  const categories = income ? incomeCategories : expenseCats // names only need to be unique within the same kind
   const { theme } = useTheme()
-  const [name, setName] = useState(category?.name ?? '')
-  const [color, setColor] = useState(category?.color ?? nextPaletteColor(categories.map((c) => c.color)))
-  const [icon, setIcon] = useState(category?.icon ?? 'wallet')
+  const [name, setName] = useState(category?.name ?? preset?.name ?? '')
+  const [color, setColor] = useState(category?.color ?? preset?.color ?? nextPaletteColor(categories.map((c) => c.color)))
+  const [icon, setIcon] = useState(category?.icon ?? preset?.icon ?? (income ? 'coins' : 'wallet'))
   const [budget, setBudget] = useState(category?.budget ? cleanAmount(String(category.budget)) : '')
   const [busy, setBusy] = useState(false)
   const lock = useSubmitLock() // one tap = one save
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
-  const count = category ? expenses.filter((e) => e.category_id === category.id).length : 0
+  const count = category ? (income ? incomes : expenses).filter((e) => e.category_id === category.id).length : 0
 
   const submit = async (e) => {
     e.preventDefault()
@@ -49,9 +53,12 @@ function CategoryForm({ category, onDone }) {
     if (!lock.take()) return
     setBusy(true)
     try {
-      const row = { name: clean, color, icon, budget: b }
+      const row = { name: clean, color, icon, budget: income ? null : b }
       if (category) row.id = category.id
-      else row.sort_order = categories.length
+      else {
+        row.sort_order = categories.length
+        row.kind = kind
+      }
       await save('categories', row)
       toast.success(category ? 'Category updated' : 'Category added')
       onDone()
@@ -81,7 +88,7 @@ function CategoryForm({ category, onDone }) {
     <form onSubmit={submit} className="entry-form">
       <div className="field">
         <label htmlFor="cat-name">Name</label>
-        <input id="cat-name" className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder="e.g. Bike" autoFocus={!category} />
+        <input id="cat-name" className="input" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} placeholder={income ? "e.g. Bonus" : "e.g. Bike"} autoFocus={!category && !preset} />
       </div>
 
       <div className="field">
@@ -117,6 +124,7 @@ function CategoryForm({ category, onDone }) {
         </div>
       </div>
 
+      {!income && (
       <div className="field">
         <label htmlFor="cat-budget">Monthly budget (optional)</label>
         <div className="input-prefix">
@@ -125,9 +133,14 @@ function CategoryForm({ category, onDone }) {
         </div>
         <small className="hint">You'll get a warning at 80% and an alert when you go over.</small>
       </div>
+      )}
 
       {error && <p className="form-error">{error}</p>}
-      {confirm && count > 0 && <p className="form-warn">This also deletes {count} expense{count === 1 ? '' : 's'} in this category.</p>}
+      {confirm && count > 0 && (
+        <p className="form-warn">
+          {income ? `Its ${count} income entr${count === 1 ? 'y stays' : 'ies stay'}, just without a category.` : `This also deletes ${count} expense${count === 1 ? '' : 's'} in this category.`}
+        </p>
+      )}
 
       <div className="form-actions">
         {category && (

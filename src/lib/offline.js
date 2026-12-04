@@ -112,7 +112,10 @@ export function applyOutbox(data, ops) {
       out[o.table] = rows.map((r) => (r.id === o.id ? { ...r, ...o.row, _pending: true } : r))
     } else {
       out[o.table] = rows.filter((r) => r.id !== o.id)
-      if (o.table === 'categories') out.expenses = (out.expenses || []).filter((e) => e.category_id !== o.id)
+      if (o.table === 'categories') {
+        out.expenses = (out.expenses || []).filter((e) => e.category_id !== o.id)
+        out.incomes = (out.incomes || []).map((r) => (r.category_id === o.id ? { ...r, category_id: null } : r))
+      }
       if (o.table === 'goals') out.goal_contributions = (out.goal_contributions || []).filter((c) => c.goal_id !== o.id)
     }
   }

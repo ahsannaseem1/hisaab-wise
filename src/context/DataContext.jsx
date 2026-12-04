@@ -13,7 +13,7 @@ import { useAuth } from './AuthContext'
 const DataCtx = createContext(null)
 
 const STATE_KEY = { expenses: 'expenses', incomes: 'incomes', loans: 'loans', categories: 'categories', goals: 'goals', goal_contributions: 'goal_contributions' }
-const EMPTY = { categories: [], expenses: [], incomes: [], loans: [], goals: [], goal_contributions: [], features: { goals: false, paymentMethods: false } }
+const EMPTY = { categories: [], expenses: [], incomes: [], loans: [], goals: [], goal_contributions: [], features: { goals: false, paymentMethods: false, incomeCategories: false } }
 const NEW_COLS = ['payment_method', 'note'] // added by the redesign database update
 const DATE_COL = { expenses: 'spent_on', incomes: 'received_on', loans: 'due_on' }
 
@@ -301,6 +301,11 @@ export function DataProvider({ children }) {
       const { id, ...rest } = withMonth(table, row)
       // Before the database update has been run, don't send the new columns (they'd be rejected).
       if (!dataRef.current.features?.paymentMethods) for (const c of NEW_COLS) delete rest[c]
+      // Before the income-categories database update: categories are all expense ones, incomes have none
+      if (!dataRef.current.features?.incomeCategories) {
+        if (table === 'categories') delete rest.kind
+        if (table === 'incomes') delete rest.category_id
+      }
       // Our own id for a new row (the form's draft id when it has one): sending the same add twice
       // – double tap, retry, lost reply, offline sync – updates that one row instead of making another.
       const newRowId = id ? null : draft || newId()
@@ -357,7 +362,10 @@ export function DataProvider({ children }) {
       setData((d) => {
         const next = { ...d, [key]: d[key].filter((r) => r.id !== id) }
         // Deleting a category cascades to its expenses in the DB – mirror that locally.
-        if (table === 'categories') next.expenses = d.expenses.filter((e) => e.category_id !== id)
+        if (table === 'categories') {
+          next.expenses = d.expenses.filter((e) => e.category_id !== id)
+          next.incomes = d.incomes.map((r) => (r.category_id === id ? { ...r, category_id: null } : r)) // income stays, uncategorised
+        }
         if (table === 'goals') next.goal_contributions = d.goal_contributions.filter((c) => c.goal_id !== id)
         return next
       })
@@ -409,10 +417,16 @@ export function DataProvider({ children }) {
     return () => window.removeEventListener('pagehide', flushAll)
   }, [commitDelete])
 
-  const summary = useMemo(() => summarize({ month, ...data, deductLoans }), [month, data, deductLoans])
+  // Expense categories are what budgets, insights and the spending chart use; income ones are separate.
+  const expenseCats = useMemo(() => data.categories.filter((c) => c.kind !== 'income'), [data.categories])
+  const incomeCats = useMemo(() => data.categories.filter((c) => c.kind === 'income'), [data.categories])
+  const summary = useMemo(() => summarize({ month, ...data, categories: expenseCats, deductLoans }), [month, data, expenseCats, deductLoans])
 
   const value = {
     ...data,
+    categories: expenseCats,
+    incomeCategories: incomeCats,
+    allCategories: data.categories,
     loading,
     refreshing,
     busy: loading || refreshing,

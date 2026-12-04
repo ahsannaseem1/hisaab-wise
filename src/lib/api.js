@@ -23,7 +23,7 @@ async function fetchAll(table, orderCol) {
 
 const num = (rows) => rows.map((r) => ('amount' in r ? { ...r, amount: Number(r.amount) } : r))
 const normRow = (table, r) => (table === 'categories' ? normCat(r) : table === 'goals' ? { ...r, target: Number(r.target) } : num([r])[0])
-const normCat = (c) => ({ ...c, budget: c.budget === null ? null : Number(c.budget) })
+const normCat = (c) => ({ ...c, kind: c.kind || 'expense', budget: c.budget === null || c.budget === undefined ? null : Number(c.budget) })
 
 // Tables / columns added by the 2026-12 redesign update. Until that SQL has been run, the app keeps
 // working without them (goals hidden, payment methods not saved) instead of failing.
@@ -45,7 +45,7 @@ async function hasColumn(table, col) {
 
 export async function loadAll() {
   if (isGuest()) return guestApi.loadAll() // guest: memory only, never the database
-  const [categories, expenses, incomes, loans, goals, contributions, payCol] = await Promise.all([
+  const [categories, expenses, incomes, loans, goals, contributions, payCol, kindCol] = await Promise.all([
     fetchAll('categories', 'sort_order'),
     fetchAll('expenses', 'spent_on'),
     fetchAll('incomes', 'received_on'),
@@ -53,6 +53,7 @@ export async function loadAll() {
     optionalAll('goals', 'created_at'),
     optionalAll('goal_contributions', 'added_on'),
     hasColumn('expenses', 'payment_method'),
+    hasColumn('categories', 'kind'), // income categories (2026-12-05 update)
   ])
   return {
     categories: categories.map(normCat).sort((a, b) => a.sort_order - b.sort_order),
@@ -61,7 +62,7 @@ export async function loadAll() {
     loans: num(loans),
     goals: (goals || []).map((g) => ({ ...g, target: Number(g.target) })).sort((a, b) => (a.created_at || '').localeCompare(b.created_at || '')),
     goal_contributions: num(contributions || []),
-    features: { goals: goals !== null && contributions !== null, paymentMethods: payCol },
+    features: { goals: goals !== null && contributions !== null, paymentMethods: payCol, incomeCategories: kindCol },
   }
 }
 

@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, Eye, EyeOff, HandCoins, Inbox, PieChart, ScanLine, Target, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import Tick from '../components/Tick'
@@ -10,6 +10,7 @@ import { useData } from '../context/DataContext'
 import { monthLabel, money, monthKey } from '../lib/format'
 import { delta, spendingPeriod, transactions } from '../lib/insights'
 import { buildNotifications, unreadCount, useReadIds } from '../lib/notify'
+import { haptic } from '../lib/haptics'
 import { writePref } from '../lib/storage'
 import useUserName from '../lib/useUserName'
 import { InkCard } from '../ui/InkCard'
@@ -86,14 +87,33 @@ function SpendingCard({ expenses }) {
   )
 }
 
+const MONTH_SLIDE = {
+  // dir 1 = to a later month (swipe left): old card leaves to the left, new one comes from the right
+  enter: (dir) => ({ x: dir >= 0 ? 70 : -70, opacity: 0, scale: 0.97, rotateY: dir >= 0 ? -8 : 8 }),
+  center: { x: 0, opacity: 1, scale: 1, rotateY: 0, transition: { type: 'spring', stiffness: 260, damping: 28 } },
+  exit: (dir) => ({ x: dir >= 0 ? -70 : 70, opacity: 0, scale: 0.97, rotateY: dir >= 0 ? 8 : -8, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }),
+}
+
 export default function Home() {
   const data = useData()
-  const { summary, month, stepMonth, isCurrentMonth, categories, expenses, loans, busy } = data
+  const { summary, month, monthDir, stepMonth, isCurrentMonth, categories, expenses, loans, busy } = data
   const navigate = useNavigate()
   const name = useUserName()
   const hidden = useHidden()
   const read = useReadIds()
   const unread = useMemo(() => unreadCount(buildNotifications(data), read), [data, read])
+  // after the first month change, the card's own entrance animation is replaced by the month slide
+  const changed = useRef(false)
+  const shownMonth = useRef(month)
+  const lastBalance = useRef(null) // the balance on screen before the month changed: the new card rolls from it
+  const rollFrom = useRef(undefined)
+  if (month !== shownMonth.current) {
+    changed.current = true
+    shownMonth.current = month
+    rollFrom.current = lastBalance.current ?? undefined
+  }
+  const balance = busy ? 0 : summary.balance
+  lastBalance.current = balance
   const swipe = useSwipe({ onLeft: () => !isCurrentMonth && stepMonth(1), onRight: () => stepMonth(-1) })
   const catById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories])
 
@@ -125,11 +145,25 @@ export default function Home() {
 
       <div className="home-grid">
       <div className="home-main">
-      <div {...swipe}>
+      <div {...swipe} className="ink-swipe">
+        {/* Month change: the card slides out the way you swiped, the new month slides in, digits roll */}
+        <AnimatePresence mode="popLayout" initial={false} custom={monthDir}>
+        <motion.div
+          key={month}
+          custom={monthDir}
+          variants={MONTH_SLIDE}
+          initial="enter"
+          animate="center"
+          exit="exit"
+          onAnimationStart={(def) => def === 'center' && changed.current && haptic(8)}
+        >
         <InkCard
+          roll
+          initial={changed.current ? false : undefined}
           icon={Wallet}
           label={isCurrentMonth ? 'Available Balance' : `Balance · ${monthLabel(month)}`}
-          value={busy ? 0 : summary.balance}
+          value={balance}
+          rollFrom={rollFrom.current}
           pill={summary.income ? `${money(summary.income)} income ${month === monthKey() ? 'this month' : `in ${monthLabel(month, 'name')}`}` : 'No income added yet'}
           pillTone={summary.income ? 'pos' : 'muted'}
           tiles={[
@@ -142,6 +176,8 @@ export default function Home() {
             <Tick />
           </button>
         </InkCard>
+        </motion.div>
+        </AnimatePresence>
       </div>
 
       <motion.nav className="quick" aria-label="Shortcuts" {...rise(1)}>

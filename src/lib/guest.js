@@ -94,8 +94,12 @@ function sampleData() {
   const pick = (arr) => arr[Math.floor(rnd() * arr.length)]
   const now = new Date()
   const iso = (dt) => `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`
-  const cats = CATS.map(([name, icon, color, budget], i) => ({ id: uid(), name, icon, color, budget, sort_order: i, created_at: now.toISOString() }))
+  const cats = CATS.map(([name, icon, color, budget], i) => ({ id: uid(), kind: 'expense', name, icon, color, budget, sort_order: i, created_at: now.toISOString() }))
   const byName = Object.fromEntries(cats.map((c) => [c.name, c.id]))
+  // income categories the sample salary / freelance income use
+  const salaryCat = { id: uid(), kind: 'income', name: 'Salary', icon: 'briefcase', color: '#2a78d6', budget: null, sort_order: 0, created_at: now.toISOString() }
+  const freelanceCat = { id: uid(), kind: 'income', name: 'Freelance', icon: 'laptop', color: '#6250d6', budget: null, sort_order: 1, created_at: now.toISOString() }
+  cats.push(salaryCat, freelanceCat)
   const expenses = [], incomes = [], loans = []
   const today = now.getDate()
   for (let back = 5; back >= 0; back--) {
@@ -108,8 +112,8 @@ function sampleData() {
       // never later than now (today's entries would otherwise sort above what you just added)
       return (dt > now ? new Date(now.getTime() - (5 + Math.floor(rnd() * 90)) * 60000) : dt).toISOString()
     }
-    incomes.push({ id: uid(), month, title: 'Salary', amount: 185000, received_on: day(1), payment_method: 'Bank transfer', note: 'Acme Pvt Ltd', created_at: created(1, 9) })
-    if (back % 2 === 0) incomes.push({ id: uid(), month, title: 'Freelance project', amount: 25000 + Math.round(rnd() * 20) * 1000, received_on: day(15), payment_method: pick(['JazzCash', 'Bank transfer']), note: 'Upwork client', created_at: created(15, 18) })
+    incomes.push({ id: uid(), month, category_id: salaryCat.id, title: 'Salary', amount: 185000, received_on: day(1), payment_method: 'Bank transfer', note: 'Acme Pvt Ltd', created_at: created(1, 9) })
+    if (back % 2 === 0) incomes.push({ id: uid(), month, category_id: freelanceCat.id, title: 'Freelance project', amount: 25000 + Math.round(rnd() * 20) * 1000, received_on: day(15), payment_method: pick(['JazzCash', 'Bank transfer']), note: 'Upwork client', created_at: created(15, 18) })
     for (const [cat, title, min, max, chance, methods, merchants] of ITEMS) {
       if (rnd() > chance) continue
       const n = 1 + Math.floor(rnd() * lastDay)
@@ -148,7 +152,7 @@ function sampleData() {
     loans: loans.sort(byDate('due_on')),
     goals,
     goal_contributions: goal_contributions.sort(byDate('added_on')),
-    features: { goals: true, paymentMethods: true },
+    features: { goals: true, paymentMethods: true, incomeCategories: true },
   }
 }
 
@@ -184,7 +188,7 @@ export const guestApi = {
       write(data)
       return clone(data[table][at])
     }
-    if (table === 'categories' && data.categories.some((c) => c.name.toLowerCase() === row.name.toLowerCase())) throw duplicate()
+    if (table === 'categories' && data.categories.some((c) => (c.kind || 'expense') === (row.kind || 'expense') && c.name.toLowerCase() === row.name.toLowerCase())) throw duplicate()
     const saved = { id: uid(), created_at: new Date().toISOString(), ...(table === 'loans' && !row.status ? { status: 'pending' } : {}), ...row }
     data[table].unshift(saved)
     write(data)
@@ -195,7 +199,8 @@ export const guestApi = {
     const data = read()
     const i = data[table].findIndex((r) => r.id === id)
     if (i < 0) throw new Error('Not found')
-    if (table === 'categories' && patch.name && data.categories.some((c) => c.id !== id && c.name.toLowerCase() === patch.name.toLowerCase())) throw duplicate()
+    const kindOf = (c) => c.kind || 'expense'
+    if (table === 'categories' && patch.name && data.categories.some((c) => c.id !== id && kindOf(c) === kindOf(data.categories[i]) && c.name.toLowerCase() === patch.name.toLowerCase())) throw duplicate()
     data[table][i] = { ...data[table][i], ...patch }
     write(data)
     return clone(data[table][i])
@@ -204,7 +209,10 @@ export const guestApi = {
     await tick()
     const data = read()
     data[table] = data[table].filter((r) => r.id !== id)
-    if (table === 'categories') data.expenses = data.expenses.filter((e) => e.category_id !== id) // cascade, like the DB
+    if (table === 'categories') {
+      data.expenses = data.expenses.filter((e) => e.category_id !== id) // cascade, like the DB
+      data.incomes = data.incomes.map((r) => (r.category_id === id ? { ...r, category_id: null } : r)) // income stays
+    }
     if (table === 'goals') data.goal_contributions = data.goal_contributions.filter((c) => c.goal_id !== id)
     write(data)
   },
@@ -224,8 +232,8 @@ export const guestApi = {
     const data = read()
     const added = []
     for (const r of rows) {
-      if (data.categories.some((c) => c.name.toLowerCase() === r.name.toLowerCase())) continue
-      const c = { id: uid(), budget: null, created_at: new Date().toISOString(), ...r }
+      if (data.categories.some((c) => (c.kind || 'expense') === (r.kind || 'expense') && c.name.toLowerCase() === r.name.toLowerCase())) continue
+      const c = { id: uid(), kind: 'expense', budget: null, created_at: new Date().toISOString(), ...r }
       data.categories.push(c)
       added.push(c)
     }

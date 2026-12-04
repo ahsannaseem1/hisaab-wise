@@ -58,8 +58,8 @@ export default function TxDetails() {
       </Screen>
     )
 
-  const cat = categories.find((c) => c.id === row.category_id)
   const income = type === 'incomes'
+  const cat = (income ? data.incomeCategories || [] : categories).find((c) => c.id === row.category_id)
   const loan = type === 'loans'
   const label = income ? 'Income' : loan ? 'Loan' : 'Expense'
 
@@ -91,7 +91,7 @@ export default function TxDetails() {
   }
 
   const rows = [
-    ['Category', income ? 'Income' : loan ? 'Loan' : cat?.name || '—'],
+    ['Category', income ? (cat ? `Income · ${cat.name}` : 'Income') : loan ? 'Loan' : cat?.name || '—'],
     ['Date', whenLabel(row)],
     ['Payment', row.payment_method || 'Not set'],
     ['Transaction ID', txRef(row)],

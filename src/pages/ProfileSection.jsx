@@ -1,7 +1,7 @@
-import { motion } from 'framer-motion'
-import { ArrowDown, ArrowUp, ChevronRight, Eye, EyeOff, FileSpreadsheet, Moon, Plus, RotateCcw, Sun, Trash2, Vibrate, Volume2, VolumeX } from 'lucide-react'
-import { Suspense, createElement, lazy, useMemo, useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Reorder, motion, useDragControls } from 'framer-motion'
+import { ArrowDown, ArrowUp, ChevronRight, Eye, EyeOff, FileSpreadsheet, GripVertical, Moon, Plus, RotateCcw, Sun, Trash2, Vibrate, Volume2, VolumeX } from 'lucide-react'
+import { Suspense, createElement, lazy, useEffect, useMemo, useRef, useState } from 'react'
+import { Navigate, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
 import CategorySheet from '../components/CategorySheet'
 import CurrencyPicker from '../components/CurrencyPicker'
@@ -14,6 +14,7 @@ import { useAuth } from '../context/AuthContext'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
 import { displayName, prettyName } from '../lib/auth'
+import { layoutList, saveOrder, setHidden, useCatLayout } from '../lib/catLayout'
 import { clearChat } from '../lib/hisaabAI'
 import { hapticsOn, setHapticsOn } from '../lib/haptics'
 import { money } from '../lib/format'
@@ -278,34 +279,125 @@ function Help() {
 }
 
 function Categories() {
-  const { categories, summary } = useData()
-  const [sheet, setSheet] = useState({ open: false, category: null })
+  const { categories, incomeCategories, incomes, month, summary, features } = useData()
+  const [params] = useSearchParams()
+  const [kind, setKind] = useState(params.get('kind') === 'income' ? 'income' : 'expense')
+  const layout = useCatLayout()
+  const own = kind === 'income' ? incomeCategories : categories
+  const list = useMemo(() => layoutList(kind, own, layout), [kind, own, layout])
+  // the list being dragged (saved when the drag ends)
+  const [items, setItems] = useState(list)
+  const latest = useRef(list)
+  useEffect(() => {
+    setItems(list)
+    latest.current = list
+  }, [list])
+  const reorder = (next) => {
+    setItems(next)
+    latest.current = next
+  }
+  const move = (i, d) => {
+    const next = [...items]
+    const j = i + d
+    if (j < 0 || j >= next.length) return
+    ;[next[i], next[j]] = [next[j], next[i]]
+    reorder(next)
+    saveOrder(kind, next)
+  }
+  const toggle = (e) => {
+    setHidden(e, !e.hidden)
+    toast(e.hidden ? `${e.name} shows again when adding` : `${e.name} hidden`, { description: e.hidden ? undefined : 'Its transactions still show and still count.' })
+  }
+  const [sheet, setSheet] = useState({ open: false, category: null, preset: null })
+  const incomeThisMonth = useMemo(() => {
+    const m = {}
+    for (const r of incomes) if (r.month === month && r.category_id) m[r.category_id] = (m[r.category_id] || 0) + r.amount
+    return m
+  }, [incomes, month])
+  const incomeReady = !!features?.incomeCategories
+  const sub = (e) => {
+    if (e.suggested) return 'Suggested · added when you first use it'
+    if (kind === 'income') return incomeThisMonth[e.id] ? `${money(incomeThisMonth[e.id])} this month` : 'Nothing this month'
+    return [e.budget ? `Budget ${money(e.budget)} / month` : 'No budget', summary.byCategory[e.id] ? `${money(summary.byCategory[e.id])} spent` : null].filter(Boolean).join(' · ')
+  }
   return (
     <>
-      <section className="card list-card">
-        <ul className="tx-list">
-          {categories.map((c) => (
-            <li key={c.id}>
-              <button type="button" className="tx-row" onClick={() => setSheet({ open: true, category: c })}>
-                <IconTile icon={c.icon} />
-                <span className="tx-main">
-                  <span className="tx-title">{c.name}</span>
-                  <span className="tx-sub">{c.budget ? `Budget ${money(c.budget)} / month` : 'No budget'}</span>
-                </span>
-                <span className="muted small-note">{money(summary.byCategory[c.id] || 0)}</span>
-                <ChevronRight size={18} className="muted" />
-                <Tick />
-              </button>
-            </li>
-          ))}
-        </ul>
-      </section>
-      <button type="button" className="btn-primary-lg" onClick={() => setSheet({ open: true, category: null })}>
-        <Plus size={19} /> New category
+      <Segmented
+        id="catkind"
+        value={kind}
+        onChange={setKind}
+        options={[
+          { value: 'expense', label: 'Expenses' },
+          { value: 'income', label: 'Income' },
+        ]}
+      />
+      {kind === 'income' && !incomeReady ? (
+        <section className="card info-card">
+          <h3>One database update needed</h3>
+          <p className="muted">
+            Income categories (Salary, Freelance, Business …) need a small update to your database. Run <code>supabase/migrations/2026-12-05_income_categories.sql</code> once in Supabase → SQL Editor. Everything else keeps working until then.
+          </p>
+        </section>
+      ) : (
+        <>
+          <section className="card list-card cat-editor">
+            <Reorder.Group as="ul" axis="y" values={items} onReorder={reorder} className="tx-list">
+              {items.map((e, i) => (
+                <CatEditRow
+                  key={e.key}
+                  entry={e}
+                  first={i === 0}
+                  last={i === items.length - 1}
+                  sub={sub(e)}
+                  onOpen={() => setSheet({ open: true, category: e.cat || null, preset: e.suggested || null })}
+                  onToggle={() => toggle(e)}
+                  onUp={() => move(i, -1)}
+                  onDown={() => move(i, 1)}
+                  onDrop={() => saveOrder(kind, latest.current)}
+                />
+              ))}
+            </Reorder.Group>
+          </section>
+          <p className="hint cat-hint">Drag to reorder. Hidden categories don't show when adding a transaction, but their transactions still show and still count.</p>
+          <button type="button" className="btn-primary-lg" onClick={() => setSheet({ open: true, category: null, preset: null })}>
+            <Plus size={19} /> {kind === 'income' ? 'New income category' : 'New category'}
+            <Tick />
+          </button>
+        </>
+      )}
+      <CategorySheet open={sheet.open} category={sheet.category} kind={kind} preset={sheet.preset} onClose={() => setSheet({ open: false, category: null, preset: null })} />
+    </>
+  )
+}
+
+function CatEditRow({ entry: e, first, last, sub, onOpen, onToggle, onUp, onDown, onDrop }) {
+  const controls = useDragControls()
+  return (
+    <Reorder.Item as="li" value={e} dragListener={false} dragControls={controls} onDragEnd={onDrop} className={`cat-edit-row ${e.hidden ? 'is-hidden' : ''}`} whileDrag={{ scale: 1.02, zIndex: 5 }}>
+      <span className="drag-handle" onPointerDown={(ev) => controls.start(ev)} aria-hidden="true">
+        <GripVertical size={18} />
+      </span>
+      <button type="button" className="cat-edit-main" onClick={onOpen}>
+        <IconTile icon={e.icon} size={40} />
+        <span className="tx-main">
+          <span className="tx-title">{e.name}</span>
+          <span className="tx-sub">{e.hidden ? `Hidden · ${sub}` : sub}</span>
+        </span>
         <Tick />
       </button>
-      <CategorySheet open={sheet.open} category={sheet.category} onClose={() => setSheet({ open: false, category: null })} />
-    </>
+      <button type="button" className="icon-btn small" aria-label={e.hidden ? `Show ${e.name}` : `Hide ${e.name}`} aria-pressed={e.hidden} onClick={onToggle}>
+        {e.hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+        <Tick />
+      </button>
+      <span className="cat-move">
+        <button type="button" className="icon-btn tiny" aria-label={`Move ${e.name} up`} disabled={first} onClick={onUp}>
+          <ArrowUp size={14} />
+        </button>
+        <button type="button" className="icon-btn tiny" aria-label={`Move ${e.name} down`} disabled={last} onClick={onDown}>
+          <ArrowDown size={14} />
+        </button>
+      </span>
+    </Reorder.Item>
   )
 }
 

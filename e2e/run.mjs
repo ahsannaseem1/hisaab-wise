@@ -13,6 +13,9 @@ const PORT = 4173
 const SUITES = [
   ['dupes', {}], // one tap / retry / offline sync = one transaction
   ['offline', {}], // offline outbox + auto sync
+  ['categories', {}], // show / hide / reorder, income categories
+  ['monthswipe', {}], // balance card month slide + rolling digits
+  ['orb', {}], // Hisaab AI orb drawn and moving everywhere
   ['account', {}],
   ['prefsync', {}],
   ['swipedel', {}],

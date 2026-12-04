@@ -6,7 +6,8 @@ import { toast } from 'sonner'
 import Tick from '../components/Tick'
 import { useData } from '../context/DataContext'
 import { cleanAmount, formatAmount } from '../lib/amount'
-import { SUGGESTED_CATEGORIES, guessCategoryName, matchCategory } from '../lib/categorize'
+import { SUGGESTED_INCOME_CATEGORIES, guessCategoryName, guessIncomeName, matchCategory } from '../lib/categorize'
+import { layoutList, useCatLayout } from '../lib/catLayout'
 import { MAX_AMOUNT } from '../lib/errors'
 import { defaultDateFor, getCurrency, monthLabel, money, parseAmount, todayISO } from '../lib/format'
 import { iconFor } from '../lib/icons'
@@ -63,7 +64,7 @@ function AmountEntry({ value, onChange, autoFocus }) {
 
 export default function AddTx() {
   const data = useData()
-  const { categories, expenses, incomes, loans, month, save, features } = data
+  const { categories, incomeCategories, expenses, incomes, loans, month, save, features } = data
   const navigate = useNavigate()
   const location = useLocation()
   const [params] = useSearchParams()
@@ -101,24 +102,40 @@ export default function AddTx() {
     setType(t)
     const k = kindOf(t)
     if (!row) setMethod(lastMethod(k) || '')
+    // expense and income categories are separate lists: start fresh
+    if (!row) {
+      setPick(null)
+      setUserPicked(false)
+    }
     setError('')
   }
 
+  // Categories: expenses always; income ones once the database has them (optional for income)
+  const catKind = type === 'incomes' ? 'income' : 'expense'
+  const showCats = type === 'expenses' || (type === 'incomes' && !!features?.incomeCategories)
+  const pool = catKind === 'income' ? incomeCategories : categories
+  const layout = useCatLayout()
+
   // Hisaab AI: guess the category from what was typed (title / shop). Only until the person picks one.
-  const guess = useMemo(() => (type === 'expenses' ? matchCategory(guessCategoryName(`${title} ${note}`) || prefill?.categoryHint || null, categories) : null), [type, title, note, categories, prefill])
+  const guess = useMemo(() => {
+    if (type === 'expenses') return matchCategory(guessCategoryName(`${title} ${note}`) || prefill?.categoryHint || null, categories)
+    if (showCats) return matchCategory(guessIncomeName(`${title} ${note}`), incomeCategories, SUGGESTED_INCOME_CATEGORIES)
+    return null
+  }, [type, title, note, categories, incomeCategories, showCats, prefill])
   useEffect(() => {
     if (!userPicked && guess) setPick(guess.id ? { id: guess.id } : { suggested: guess.suggested })
   }, [guess, userPicked])
-  useEffect(() => {
-    if (type === 'expenses' && !pick && !userPicked && categories[0] && !guess) setPick({ id: categories[0].id })
-  }, [type, pick, userPicked, categories, guess])
 
-  const tiles = useMemo(() => {
-    const own = categories.map((c) => ({ key: c.id, id: c.id, name: c.name, icon: c.icon }))
-    const extra = SUGGESTED_CATEGORIES.filter((s) => !categories.some((c) => c.name.toLowerCase() === s.name.toLowerCase())).map((s) => ({ key: `s-${s.name}`, suggested: s, name: s.name, icon: s.icon }))
-    return [...own, ...extra]
-  }, [categories])
+  // the person's order, without the ones they hid (a hidden one still shows if this entry uses it)
   const isPicked = (t) => (t.id ? pick?.id === t.id : pick?.suggested?.name === t.name)
+  const tiles = useMemo(
+    () => layoutList(catKind, pool, layout).filter((t) => !t.hidden || (t.id ? pick?.id === t.id : pick?.suggested?.name === t.name)),
+    [catKind, pool, layout, pick],
+  )
+  // an expense needs a category: start with the first one shown
+  useEffect(() => {
+    if (type === 'expenses' && !pick && !userPicked && !guess && tiles[0]) setPick(tiles[0].id ? { id: tiles[0].id } : { suggested: tiles[0].suggested })
+  }, [type, pick, userPicked, guess, tiles])
 
   const suggestions = useMemo(() => {
     const src = type === 'expenses' ? expenses : type === 'incomes' ? incomes : loans
@@ -151,16 +168,17 @@ export default function AddTx() {
     try {
       let categoryId = pick?.id
       let categoryName = categories.find((c) => c.id === categoryId)?.name
-      if (type === 'expenses' && pick?.suggested) {
+      if (showCats && pick?.suggested) {
         // a suggested category is created the first time it's used
         const s = pick.suggested
-        const created = await save('categories', { name: s.name, icon: s.icon, color: s.color, budget: null, sort_order: categories.length })
+        const created = await save('categories', { name: s.name, icon: s.icon, color: s.color, budget: null, sort_order: pool.length, kind: catKind })
         categoryId = created.id
         categoryName = created.name
       }
       const base = { title: finalTitle, amount: n, [DATE_COL[type]]: date, payment_method: method || null, note: note.trim() || null }
       if (row) base.id = row.id
       if (type === 'expenses') base.category_id = categoryId
+      if (type === 'incomes' && showCats) base.category_id = categoryId || null
       if (type === 'loans') base.status = status
       const saved = await save(type, base, { id: draftId })
       rememberMethod(kind, method)
@@ -229,7 +247,7 @@ export default function AddTx() {
         <AmountEntry value={amount} onChange={setAmount} autoFocus={!row && !prefill} />
 
         <AnimatePresence>
-          {type === 'expenses' && guess && !userPicked && (
+          {showCats && guess && !userPicked && (
             <motion.p className="ai-detect" initial={{ opacity: 0, y: -4, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0 }}>
               <Sparkles size={15} /> Hisaab AI detected: {guess.name}
             </motion.p>
@@ -248,7 +266,7 @@ export default function AddTx() {
                   className="chip"
                   onClick={() => {
                     setTitle(s.title)
-                    if (type === 'expenses' && s.category_id) {
+                    if (showCats && s.category_id) {
                       setPick({ id: s.category_id })
                       setUserPicked(true)
                     }
@@ -262,9 +280,9 @@ export default function AddTx() {
           )}
         </div>
 
-        {type === 'expenses' && (
+        {showCats && (
           <div className="field">
-            <label>Category</label>
+            <label>{type === 'incomes' ? 'Category (optional)' : 'Category'}</label>
             <div className="cat-grid">
               {tiles.map((t) => (
                 <motion.button
@@ -274,7 +292,9 @@ export default function AddTx() {
                   className={`cat-tile ${isPicked(t) ? 'on' : ''} ${t.suggested ? 'suggested' : ''}`}
                   aria-pressed={isPicked(t)}
                   onClick={() => {
-                    setPick(t.id ? { id: t.id } : { suggested: t.suggested })
+                    // income: tap the picked one again to leave it uncategorised
+                    if (type === 'incomes' && isPicked(t)) setPick(null)
+                    else setPick(t.id ? { id: t.id } : { suggested: t.suggested })
                     setUserPicked(true)
                   }}
                 >
@@ -283,7 +303,7 @@ export default function AddTx() {
                   <Tick />
                 </motion.button>
               ))}
-              <button type="button" className="cat-tile" onClick={() => navigate('/profile/categories')}>
+              <button type="button" className="cat-tile" onClick={() => navigate(`/profile/categories${type === 'incomes' ? '?kind=income' : ''}`)}>
                 <span className="cat-tile-icon">
                   <MoreHorizontal size={19} />
                 </span>

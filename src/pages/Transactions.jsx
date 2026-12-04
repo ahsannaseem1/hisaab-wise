@@ -15,7 +15,7 @@ import { BackBtn, Chips, Empty, MonthPill, RoundBtn, Screen, TopBar } from '../u
 const PAGE = 60
 
 export default function Transactions() {
-  const { summary, categories, month, stepMonth, isCurrentMonth, busy } = useData()
+  const { summary, categories, incomeCategories = [], month, stepMonth, isCurrentMonth, busy } = useData()
   const [params, setParams] = useSearchParams()
   const filter = params.get('type') || 'all' // all | incomes | expenses | <categoryId>
   const pay = params.get('pay') || ''
@@ -65,6 +65,8 @@ export default function Transactions() {
     { value: 'incomes', label: 'Income' },
     { value: 'expenses', label: 'Expense' },
     ...categories.filter((c) => summary.byCategory[c.id]).map((c) => ({ value: c.id, label: c.name })),
+    // income categories that have income this month (Salary, Freelance …)
+    ...incomeCategories.filter((c) => summary.incomes.some((r) => r.category_id === c.id)).map((c) => ({ value: c.id, label: c.name })),
   ]
 
   return (

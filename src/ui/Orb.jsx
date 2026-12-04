@@ -1,9 +1,9 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Hisaab AI orb – a ball of light silver glass (soft grey at the top, pale below, glossy reflection,
- * thin bright rim) with a curved white light streak across its lower half that slowly sways and
- * breathes – brighter and livelier while Hisaab AI is listening / thinking.
+ * Hisaab AI orb – a glass ball like Siri: dark charcoal glass on top, light silver below, split by a
+ * bright white S of light that flows like a ribbon (its curves travel sideways and shimmer);
+ * livelier while listening / thinking.
  *
  * Rendering: ONE shared WebGL context draws every orb (browsers limit WebGL contexts, and the chat
  * can show many orbs), each frame copied into that orb's own 2D canvas. One requestAnimationFrame
@@ -23,40 +23,37 @@ void main(){
   float aa=3.0/u_res.x;
   float inside=1.0-smoothstep(1.0-aa,1.0,r);
   if(inside<=0.0){gl_FragColor=vec4(0.0);return;}
-  // light silver glass: soft grey at the top, pale silver below
-  vec3 col=mix(vec3(0.74,0.75,0.78),vec3(0.46,0.47,0.5),smoothstep(-0.7,0.9,p.y));
-  // sphere shading: edges a little deeper, so it reads round
   float z=sqrt(max(0.0,1.0-r*r));
-  col*=0.8+0.2*z;
-  // light gathering inside the bottom of the glass
-  col+=vec3(0.95,0.96,0.98)*g(length(p-vec2(0.0,-0.7)),0.42)*0.1;
-  // glossy reflection at the top
-  col+=vec3(1.0)*g(length((p-vec2(-0.1,0.62))*vec2(0.75,1.6)),0.42)*0.22;
-  col+=vec3(1.0)*g(length(p-vec2(-0.42,0.5)),0.16)*0.18;
-  // the curved white light streak across the lower half (a soft smile that slowly sways)
   float x=p.x;
-  float ys=-0.14+u_bend*(x*x-0.15)+u_tilt*x*x*x;
-  float d=p.y-ys;
+  // the S: one full wave across the ball (u_bend = depth, u_drift = how far the wave has flowed)
+  float h=u_bend*sin(x*2.9+u_drift)+u_tilt*x;
+  float slope=u_bend*2.9*cos(x*2.9+u_drift)+u_tilt;
+  float d=(p.y-h)/sqrt(1.0+slope*slope); // distance across the line, so it stays an even width
+  // top: dark charcoal glass, a soft glossy reflection near the top edge
+  vec3 top=mix(vec3(0.1,0.1,0.115),vec3(0.24,0.245,0.26),smoothstep(0.1,1.0,p.y)*0.7);
+  top+=vec3(0.85,0.88,0.95)*g(length((p-vec2(-0.12,0.7))*vec2(0.8,1.9)),0.36)*0.22;
+  // bottom: light silver, brightest just under the line
+  vec3 bot=mix(vec3(0.8,0.81,0.83),vec3(0.62,0.635,0.66),smoothstep(-0.12,-1.0,d));
+  bot*=1.0-0.1*g(d+0.07,0.05); // a faint shadow right under the line keeps it crisp
+  bot+=vec3(1.0)*g(length((p-vec2(0.05,-0.84))*vec2(0.7,1.5)),0.3)*0.12;
+  vec3 col=mix(bot,top,smoothstep(-0.03,0.04,d));
+  // round: edges a little deeper
+  col*=0.74+0.26*pow(z,0.6);
+  // the bright white S of light, with a shimmer that travels along it
   float th=u_thick;
-  float ends=1.0-smoothstep(0.35,0.8,abs(x-u_drift*0.2));
-  float along=0.6+0.55*g(x-u_drift,0.55);
-  if(u_think>0.5) along=0.35+1.1*g(x-u_spot,0.16);
-  float core=g(d,th)*ends*along;
-  float glow=g(d,th*5.0)*ends*along;
-  float bloom=g(d,0.3)*ends;
+  float ends=1.0-smoothstep(0.7,0.99,abs(x));
+  float along=0.6+0.55*g(x-u_spot,0.45);
+  if(u_think>0.5) along=0.45+1.0*g(x-u_spot,0.2);
   float k=u_bright*(1.0+u_flash);
-  vec3 light=vec3(1.0)*core*1.2+vec3(0.98,0.99,1.0)*glow*0.28+vec3(0.96,0.97,1.0)*bloom*0.06;
-  // the faintest prism tint at the streak's edges, like real glass
-  light+=vec3(1.0,0.8,0.65)*g(d-th*1.6,th*0.8)*ends*along*0.12+vec3(0.65,0.82,1.0)*g(d+th*1.6,th*0.8)*ends*along*0.12;
+  float core=g(d,th)*ends*along;
+  vec3 light=vec3(1.0)*(core*1.3+g(d,th*4.0)*ends*along*0.4+g(d,th*10.0)*ends*0.1);
   col+=light*k;
-  // thin bright glass rim, strongest at the bottom and sides
-  float rim=smoothstep(0.93,0.985,r)*(1.0-smoothstep(0.985,1.0,r));
-  float ang=atan(p.y,p.x);
-  col+=vec3(1.0)*rim*(0.35+0.45*smoothstep(0.3,-0.9,sin(ang)))*(0.9+0.1*sin(u_t*1.3+ang*2.0));
-  // a fine darker edge line keeps it crisp on white backgrounds
-  col*=1.0-0.22*smoothstep(0.975,0.995,r);
+  // glass rim: thin and bright, stronger along the bottom
+  float rim=smoothstep(0.935,0.985,r)*(1.0-smoothstep(0.985,1.0,r));
+  col+=vec3(1.0)*rim*(0.3+0.55*smoothstep(0.2,-0.95,p.y))*(0.9+0.1*sin(u_t*1.4+x*3.0));
+  col*=1.0-0.25*smoothstep(0.978,0.997,r);
   col=min(col,vec3(1.0));
-  float a=0.97*inside;
+  float a=0.98*inside;
   gl_FragColor=vec4(col*a,a);
 }`
 
@@ -105,22 +102,21 @@ function renderer() {
 function params(o, now) {
   const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
   const st = o.state
-  const speed = (reduce ? 0.22 : 1) * (st === 'listening' ? 1.7 + o.level : st === 'thinking' ? 1.2 : 1)
+  const speed = (reduce ? 0.5 : 1) * (st === 'listening' ? 1.7 + o.level : st === 'thinking' ? 1.2 : 1)
   const dt = Math.min(0.1, (now - (o.last || now)) / 1000)
   o.last = now
   o.time = (o.time ?? o.seed) + dt * speed
   const t = o.time
-  const amp = st === 'listening' ? 1.8 + o.level * 0.8 : 1
-  // a soft smile that slowly sways and breathes (never flips over)
-  let bend = 0.3 + 0.07 * amp * (Math.sin(t * 1.6) * 0.65 + Math.sin(t * 2.5 + 1.3) * 0.35)
-  if (st === 'thinking') bend = 0.28
-  const drift = 0.3 * Math.sin(t * 0.9 + o.seed) + 0.12 * Math.sin(t * 1.7 + 2.1)
-  const thick = 0.021 * (1 + 0.18 * Math.sin(t * 2.2 + 2) + (st === 'listening' ? 0.3 : 0))
-  const bright = (1 + 0.1 * Math.sin(t * 1.9 + 0.4)) * (st === 'listening' ? 1.25 : st === 'thinking' ? 1.1 : 1)
+  const amp = st === 'listening' ? 1.6 + o.level * 0.7 : st === 'thinking' ? 0.7 : 1
+  // a clear S that flows like a ribbon: the wave travels sideways and gently changes depth / tilt
+  const bend = 0.17 * (1 + 0.16 * amp * Math.sin(t * 1.3 + 0.6))
+  const drift = t * (st === 'listening' ? 1.4 : 0.75) + 0.35 * Math.sin(t * 0.9 + o.seed)
+  const tilt = 0.05 * amp * Math.sin(t * 0.8 + 1.1)
+  const thick = 0.026 * (1 + 0.18 * Math.sin(t * 2.1 + 2) + (st === 'listening' ? 0.35 : 0))
+  const bright = (1 + 0.14 * Math.sin(t * 1.7 + 0.4)) * (st === 'listening' ? 1.25 : st === 'thinking' ? 1.1 : 1)
   const since = (now - (o.flashAt || -1e9)) / 1000
   const flash = since < 0.7 ? (1 - since / 0.7) * 0.9 : 0
-  const tilt = (st === 'thinking' ? 0.02 : 0.07 * amp) * (Math.sin(t * 1.3 + 0.9) * 0.7 + Math.sin(t * 2.3 + 2.3) * 0.3)
-  return { t, bend, tilt, drift, thick, bright, think: st === 'thinking' ? 1 : 0, spot: 0.55 * Math.sin(t * 2.6), flash }
+  return { t, bend, tilt, drift, thick, bright, think: st === 'thinking' ? 1 : 0, spot: 0.6 * Math.sin(t * (st === 'thinking' ? 2.8 : 1.2)), flash }
 }
 
 function draw2d(o, P) {
@@ -132,24 +128,22 @@ function draw2d(o, P) {
   ctx.arc(c, c, c, 0, Math.PI * 2)
   ctx.clip()
   const body = ctx.createLinearGradient(0, 0, 0, px)
-  body.addColorStop(0, 'rgb(128,130,137)')
-  body.addColorStop(0.55, 'rgb(190,192,197)')
-  body.addColorStop(1, 'rgb(228,229,233)')
+  body.addColorStop(0, 'rgb(52,53,58)')
+  body.addColorStop(0.48, 'rgb(24,24,28)')
+  body.addColorStop(0.52, 'rgb(236,237,240)')
+  body.addColorStop(1, 'rgb(168,171,178)')
   ctx.fillStyle = body
   ctx.fillRect(0, 0, px, px)
   ctx.lineCap = 'round'
-  ctx.globalCompositeOperation = 'lighter'
-  for (const [col, off, w] of [['rgba(255,255,255,0.35)', 0, 4], ['rgba(255,255,255,0.95)', 0, 1]]) {
-    ctx.strokeStyle = col
-    ctx.lineWidth = Math.max(1, P.thick * c * w * 1.6)
-    ctx.beginPath()
-    for (let i = 0; i <= 40; i++) {
-      const x = -0.75 + (1.5 * i) / 40
-      const y = -0.14 + P.bend * (x * x - 0.15) + off * P.thick
-      ctx[i ? 'lineTo' : 'moveTo'](c + x * c, c - y * c)
-    }
-    ctx.stroke()
+  ctx.strokeStyle = 'rgba(255,255,255,0.95)'
+  ctx.lineWidth = Math.max(1, P.thick * c * 1.8)
+  ctx.beginPath()
+  for (let i = 0; i <= 48; i++) {
+    const x = -0.95 + (1.9 * i) / 48
+    const y = P.bend * Math.sin(x * 2.9 + P.drift) + P.tilt * x
+    ctx[i ? 'lineTo' : 'moveTo'](c + x * c, c - y * c)
   }
+  ctx.stroke()
   ctx.restore()
   ctx.globalCompositeOperation = 'source-over'
 }
