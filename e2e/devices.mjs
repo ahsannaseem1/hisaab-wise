@@ -1,5 +1,6 @@
 // Device matrix: layout gaps/overlaps, safe areas, sideways scroll, dock clearance, toasts, splash.
 import { chromium, webkit } from 'playwright'
+import { settle } from './lib.mjs'
 const BASE = process.env.BASE || 'http://localhost:4173'
 const ONLY = process.env.ONLY
 let ok = 0, fail = 0
@@ -49,7 +50,7 @@ for (const [name, eng, w, h, dpr, touch, sat, sab] of DEVICES) {
   await p.getByRole('button', { name: /Try it as a guest/ }).click(); await p.locator('.ink-card').first().waitFor({ timeout: 20000 }); await p.waitForTimeout(700)
   const issues = []
   for (const path of PAGES) {
-    await p.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')) }, path); await p.waitForTimeout(650)
+    await p.evaluate((u) => { history.pushState({}, '', u); dispatchEvent(new PopStateEvent('popstate')) }, path); await p.waitForTimeout(150); await settle(p)
     const r = await p.evaluate(({ sat }) => {
       const out = []
       const vis = (e) => { const s = getComputedStyle(e); const r = e.getBoundingClientRect(); return s.display !== 'none' && s.visibility !== 'hidden' && r.height > 2 && r.width > 2 }

@@ -136,3 +136,27 @@ export async function stressGuest(page) {
   await page.locator('.ink-card').first().waitFor({ timeout: 20000 })
   await page.waitForTimeout(800)
 }
+
+/**
+ * Wait until the page has stopped moving: no running animations and every element's position the same
+ * across two checks in a row. Use this instead of fixed waits before measuring layout – fixed waits
+ * pass on a fast laptop and fail on a slower CI machine.
+ */
+export async function settle(page, { timeout = 5000 } = {}) {
+  await page
+    .waitForFunction(
+      () => {
+        const busy = document.getAnimations().some((a) => a.playState === 'running' && a.effect?.getComputedTiming().iterations !== Infinity)
+        const snap = [...document.querySelectorAll('#root *')]
+          .slice(0, 1500)
+          .map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.x)},${Math.round(r.y)},${Math.round(r.width)},${Math.round(r.height)},${getComputedStyle(e).opacity}` })
+          .join('|')
+        const same = snap === window.__settleSnap
+        window.__settleSnap = snap
+        return !busy && same
+      },
+      null,
+      { polling: 150, timeout },
+    )
+    .catch(() => {}) // never hangs a test – the checks after it still run and report
+}

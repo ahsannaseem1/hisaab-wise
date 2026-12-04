@@ -1,5 +1,5 @@
 // Redesign end-to-end, AS GUEST (never touches the database): every screen and feature, then reload/exit.
-import { BASE, launch, newPage } from './lib.mjs'
+import { BASE, launch, newPage, settle } from './lib.mjs'
 let ok = 0, fail = 0
 const check = (n, c, x = '') => { c ? ok++ : fail++; console.log(`${c ? 'PASS' : 'FAIL'}  ${n}${x ? '  — ' + x : ''}`) }
 const step = async (name, fn) => { try { await fn() } catch (e) { fail++; console.log(`FAIL  ${name} threw: ${e.message.split('\n')[0]}`) } }
@@ -91,7 +91,7 @@ await step('Transactions filters', async () => {
   await p.getByRole('tab', { name: 'Food' }).click(); await p.waitForTimeout(300)
   check('filter by category (Food)', (await p.locator('.tx-row').count()) > 0 && (await p.locator('.tx-row').count()) < all)
   await p.getByRole('tab', { name: 'All' }).click()
-  await p.locator('.pay-filter .chip').click(); await p.locator('.pay-filter .dropdown-menu button', { hasText: /^Cash$/ }).click(); await p.waitForTimeout(300)
+  await p.locator('.pay-filter .chip').click(); await p.locator('.pay-filter .dropdown-menu button', { hasText: /^Cash$/ }).click(); await p.waitForTimeout(150); await settle(p)
   check('filter by payment method (Cash only)', (await p.locator('.tx-sub').allInnerTexts()).every((x) => /Cash/.test(x)))
   await p.locator('.pay-filter .chip').click(); await p.locator('.pay-filter .dropdown-menu button', { hasText: 'Any method' }).click()
   await p.getByRole('button', { name: 'Search' }).click(); await p.getByLabel('Search transactions').fill('salary'); await p.waitForTimeout(300)
