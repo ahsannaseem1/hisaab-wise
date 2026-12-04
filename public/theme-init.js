@@ -2,7 +2,7 @@
 // Kept as a file (not inline) so the Content-Security-Policy can forbid inline scripts.
 try {
   var t = JSON.parse(localStorage.getItem('pl:theme'))
-  if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+  if (t !== 'light' && t !== 'dark') t = 'light' // default: light mode (Sky theme)
   document.documentElement.dataset.theme = t
   var pal = JSON.parse(localStorage.getItem('pl:palette'))
   document.documentElement.dataset.palette = /^(sky|violet|graphite|navy|evergreen|sand)$/.test(pal) ? pal : 'sky'

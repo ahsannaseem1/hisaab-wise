@@ -14,8 +14,8 @@ export const PALETTES = [
 ]
 const validPalette = (p) => (PALETTES.some((x) => x.id === p) ? p : 'sky')
 
-const systemTheme = () =>
-  typeof window !== 'undefined' && window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
+// Default for everyone: light mode with the Sky theme (anyone can switch in Profile → Appearance).
+const systemTheme = () => 'light'
 
 export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => readPref('pl:theme', null) || systemTheme())

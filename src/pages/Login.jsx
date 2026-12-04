@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { Eye, EyeOff, Loader2, Lock, Moon, ScanFace, ShieldCheck, Sun, User, UserRound } from 'lucide-react'
+import { Eye, EyeOff, Loader2, Lock, Moon, PieChart, ScanFace, ShieldCheck, Sparkles, Sun, User, UserRound, WifiOff } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import Orb from '../ui/Orb'
@@ -135,6 +135,28 @@ export default function Login() {
   }
 
   return (
+    <div className="login-split">
+      {/* computers: brand panel on the left (hidden on phones) */}
+      <aside className="login-hero" aria-hidden="true">
+        <div className="login-hero-in">
+          <Orb size={210} ring />
+          <Logo size={48} />
+          <p className="login-hero-tag">
+            Your AI-powered <em>money companion</em>
+          </p>
+          <ul className="login-hero-points">
+            <li>
+              <Sparkles size={18} /> Hisaab AI answers questions about your money, privately
+            </li>
+            <li>
+              <PieChart size={18} /> Budgets, savings goals and insights at a glance
+            </li>
+            <li>
+              <WifiOff size={18} /> Works offline and syncs across your devices
+            </li>
+          </ul>
+        </div>
+      </aside>
     <div className="login-screen">
       <span className="sky-dots" aria-hidden="true" />
       <div className="login-top">
@@ -211,6 +233,7 @@ export default function Login() {
         </p>
       </motion.form>
       <InstallHint />
+    </div>
     </div>
   )
 }

@@ -83,6 +83,9 @@ export default function AddTx() {
   const [userPicked, setUserPicked] = useState(!!row)
   const [menu, setMenu] = useState(false)
   const [busy, setBusy] = useState(false)
+  // One tap = one save: a second tap before React re-renders (button not yet disabled) is ignored.
+  // Stays locked after a successful save, so the closing screen can't be submitted again.
+  const locked = useRef(false)
   const [error, setError] = useState('')
 
   // Switching Expense ↔ Income swaps the payment methods (and their last-used one)
@@ -139,6 +142,8 @@ export default function AddTx() {
     const dateErr = checkDate(date)
     if (dateErr) return setError(dateErr)
     if (note.length > 200) return setError('Keep the note under 200 characters')
+    if (locked.current) return
+    locked.current = true
     setError('')
     setBusy(true)
     try {
@@ -169,6 +174,7 @@ export default function AddTx() {
         navigate('/added', { replace: true, state: { type, id: saved.id, amount: n, title: finalTitle, categoryId, categoryName, date, method, when: whenLabel({ ...saved, [DATE_COL[type]]: date }) } })
       }
     } catch (err) {
+      locked.current = false
       setError(err.message)
     } finally {
       setBusy(false)

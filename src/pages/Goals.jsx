@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { Car, Gift, GraduationCap, Heart, Home, Laptop, Loader2, Minus, Pencil, Plane, Plus, ShieldCheck, Smartphone, Target, Trash2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import Sheet from '../components/Sheet'
 import Tick from '../components/Tick'
@@ -41,10 +41,12 @@ function GoalSheet({ open, goal, onClose }) {
   const [icon, setIcon] = useState('target')
   const [color, setColor] = useState(GOAL_COLORS[1])
   const [busy, setBusy] = useState(false)
+  const locked = useRef(false) // one tap = one save (see AddTx)
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
   useEffect(() => {
     if (!open) return
+    locked.current = false
     setName(goal?.name || '')
     setTarget(goal ? cleanAmount(String(goal.target)) : '')
     setDate(goal?.target_date || '')
@@ -61,6 +63,8 @@ function GoalSheet({ open, goal, onClose }) {
     if (name.trim().length > 60) return setError('Keep the name under 60 characters')
     if (!(n > 0)) return setError('Enter a target amount')
     if (n > MAX_AMOUNT) return setError('That amount is too large')
+    if (locked.current) return
+    locked.current = true
     setBusy(true)
     try {
       await save('goals', { ...(goal ? { id: goal.id } : {}), name: name.trim(), target: n, target_date: date || null, icon, color })
@@ -68,6 +72,7 @@ function GoalSheet({ open, goal, onClose }) {
       toast.success(goal ? 'Goal updated' : `Goal created: ${name.trim()}`)
       onClose()
     } catch (err) {
+      locked.current = false
       setError(err.message)
     } finally {
       setBusy(false)
@@ -82,6 +87,7 @@ function GoalSheet({ open, goal, onClose }) {
       toast.success(`Deleted ${goal.name}`)
       onClose()
     } catch (err) {
+      locked.current = false
       setError(err.message)
       setBusy(false)
     }
@@ -149,8 +155,10 @@ function MoneySheet({ goal, onClose }) {
   const [amount, setAmount] = useState('')
   const [withdraw, setWithdraw] = useState(false)
   const [busy, setBusy] = useState(false)
+  const locked = useRef(false) // one tap = one save (see AddTx)
   const [error, setError] = useState('')
   useEffect(() => {
+    locked.current = false
     setAmount('')
     setWithdraw(false)
     setError('')
@@ -160,6 +168,8 @@ function MoneySheet({ goal, onClose }) {
     const n = parseAmount(amount)
     if (!(n > 0)) return setError('Enter an amount')
     if (withdraw && n > goal.saved) return setError(`You have ${money(goal.saved)} in this goal`)
+    if (locked.current) return
+    locked.current = true
     setBusy(true)
     try {
       await save('goal_contributions', { goal_id: goal.id, amount: withdraw ? -n : n, added_on: todayISO() })
@@ -169,6 +179,7 @@ function MoneySheet({ goal, onClose }) {
       toast.success(reached ? `${goal.name} reached! 🎉` : withdraw ? `Took ${money(n)} out of ${goal.name}` : `Added ${money(n)} to ${goal.name}`)
       onClose()
     } catch (err) {
+      locked.current = false
       setError(err.message)
     } finally {
       setBusy(false)

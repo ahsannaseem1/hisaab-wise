@@ -24,8 +24,8 @@ void main(){
   float inside=1.0-smoothstep(1.0-aa,1.0,r);
   if(inside<=0.0){gl_FragColor=vec4(0.0);return;}
   float up=smoothstep(-0.2,0.3,p.y);
-  float bodyA=mix(0.55,0.9,up)-smoothstep(0.6,1.0,p.y)*0.1;
-  vec3 bodyC=vec3(0.06,0.06,0.065)+vec3(smoothstep(0.4,1.0,p.y)*0.12);
+  float bodyA=mix(0.46,0.8,up)-smoothstep(0.55,1.0,p.y)*0.12;
+  vec3 bodyC=vec3(0.12,0.12,0.13)+vec3(smoothstep(0.35,1.0,p.y)*0.2);
   float ring=smoothstep(0.8,0.97,r)*(1.0-smoothstep(0.975,1.0,r));
   bodyA=clamp(bodyA+ring*0.2,0.0,0.95);
   float x=p.x;
@@ -39,19 +39,22 @@ void main(){
   float warm=g(d-th*1.45,th*0.75)*ends*along;
   float cool=g(d+th*1.45,th*0.75)*ends*along;
   float halo=g(d,th*6.0)*ends*along;
-  vec3 light=vec3(1.0)*core*1.35
-    +vec3(1.0,0.58,0.32)*warm*0.42+vec3(1.0,0.42,0.66)*g(d-th*2.2,th*0.6)*ends*along*0.16
-    +vec3(0.32,0.7,1.0)*cool*0.42+vec3(0.4,1.0,0.95)*g(d+th*2.2,th*0.6)*ends*along*0.12
-    +vec3(0.9,0.93,1.0)*halo*0.16
+  vec3 light=vec3(1.0)*core*1.7
+    +vec3(1.0,0.58,0.32)*warm*0.6+vec3(1.0,0.42,0.66)*g(d-th*2.2,th*0.6)*ends*along*0.16
+    +vec3(0.32,0.7,1.0)*cool*0.6+vec3(0.4,1.0,0.95)*g(d+th*2.2,th*0.6)*ends*along*0.12
+    +vec3(0.95,0.97,1.0)*halo*0.3
+    +vec3(0.92,0.95,1.0)*g(d,0.34)*ends*0.17
+    +vec3(0.9,0.93,0.98)*g(length(vec2(x-u_drift*0.3,d)),0.55)*0.14
     +vec3(1.0,0.55,0.35)*g(d+0.2,0.17)*ends*0.16;
   light*=u_bright*(1.0+u_flash);
-  float rim=smoothstep(0.95,0.988,r)*(1.0-smoothstep(0.99,1.0,r));
+  float rim=smoothstep(0.962,0.99,r)*(1.0-smoothstep(0.99,1.0,r));
   float ang=atan(p.y,p.x);
   float sides=0.35+0.65*pow(abs(cos(ang)),2.5);
-  vec3 rimC=(1.0+0.5*smoothstep(0.2,-0.8,p.x-p.y))*mix(vec3(0.92),mix(vec3(1.0,0.78,0.6),vec3(0.6,0.8,1.0),smoothstep(-0.7,0.7,(p.x-p.y)*0.7)),0.45);
-  light+=rimC*rim*sides*(0.85+0.15*sin(u_t*1.7+p.x*3.0+ys*4.0));
-  light+=vec3(smoothstep(0.5,0.95,p.y)*smoothstep(1.0,0.86,r)*0.07);
-  light+=vec3(0.75,0.78,0.82)*g(length(p-vec2(-0.38,0.52)),0.5)*0.1;
+  vec3 rimC=(1.0+0.5*smoothstep(0.2,-0.8,p.x-p.y))*mix(vec3(1.0),mix(vec3(1.0,0.78,0.6),vec3(0.6,0.8,1.0),smoothstep(-0.7,0.7,(p.x-p.y)*0.7)),0.45);
+  light+=rimC*rim*(0.45+0.6*sides)*0.85*(0.85+0.15*sin(u_t*1.7+p.x*3.0+ys*4.0));
+  light+=vec3(smoothstep(0.45,0.95,p.y)*smoothstep(1.0,0.84,r)*0.16);
+  light+=vec3(0.85,0.88,0.92)*g(length(p-vec2(-0.38,0.52)),0.5)*0.2;
+  light+=vec3(0.8,0.85,0.92)*g(length(p-vec2(0.0,-0.72)),0.45)*0.14;
   float l=max(max(light.r,light.g),light.b);
   float a=clamp(bodyA+l,0.0,1.0)*inside;
   vec3 col=min(bodyC*bodyA+light,vec3(a));
