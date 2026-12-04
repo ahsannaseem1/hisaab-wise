@@ -150,6 +150,24 @@ export default function Layout() {
     metas.forEach((m) => m.setAttribute('content', '#0b0b0c'))
     return () => metas.forEach((m, i) => m.setAttribute('content', before[i]))
   }, [path])
+  // frosted band behind the clock once the page scrolls
+  useEffect(() => {
+    let raf = 0
+    let on = null
+    const check = () => {
+      raf = 0
+      const next = window.scrollY > 4
+      if (next !== on) document.documentElement.classList.toggle('scrolled', (on = next))
+    }
+    const onScroll = () => raf || (raf = requestAnimationFrame(check))
+    check()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', onScroll)
+      cancelAnimationFrame(raf)
+      document.documentElement.classList.remove('scrolled')
+    }
+  }, [])
   // a new screen starts at the top
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -166,6 +184,7 @@ export default function Layout() {
     <AiCtx.Provider value={openAI}>
     <div className={`app ${dock ? 'with-dock' : ''} ${panel ? 'with-panel' : ''}`}>
       <Sidebar path={path} openAI={openAI} />
+      {!DARK_TOP.includes(path) && <div className="status-veil" aria-hidden="true" />}
       {/* Pull-to-refresh indicator: follows the finger, spins once released */}
       {canPull && (
         <div className="ptr" style={{ transform: `translate(-50%, ${pull.offset - 56}px) scale(${0.6 + Math.min(1, pull.offset / 70) * 0.4})`, opacity: Math.min(1, pull.offset / 60) }} aria-hidden="true">

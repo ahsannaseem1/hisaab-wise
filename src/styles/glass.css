@@ -801,3 +801,99 @@ body {
 .swipe-del {
   white-space: nowrap;
 }
+
+/* ── layout wrappers (added for tablet/desktop): keep the same 14px rhythm on phones ── */
+.home-grid,
+.home-main,
+.tx-layout,
+.txp-aside,
+.txp-main,
+.ins-grid,
+.profile-cols,
+.profile-left,
+.profile-right,
+.goals-head {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* ── frosted glass band behind the clock, only once the page is scrolled ── */
+.status-veil {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 95;
+  height: calc(var(--sat) + 6px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  background: var(--glass-fill-strong);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  -webkit-mask-image: linear-gradient(180deg, #000 70%, transparent);
+  mask-image: linear-gradient(180deg, #000 70%, transparent);
+}
+:root.scrolled .status-veil {
+  opacity: 1;
+}
+
+/* ── toasts sit below the status bar / Dynamic Island ── */
+[data-sonner-toaster][data-y-position='top'] {
+  top: calc(var(--sat) + 10px) !important;
+}
+
+/* ── the opening screen always covers the whole screen (incl. the home-indicator area) ── */
+.splash-screen {
+  height: auto !important;
+  inset: 0;
+}
+
+/* narrow phones: nothing inside cards may collide or get cut off */
+.spend-left {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mini-bars {
+  flex-shrink: 0;
+}
+.delta-pill {
+  max-width: 100%;
+}
+@media (max-width: 400px) {
+  .delta-pill {
+    white-space: normal;
+    line-height: 1.25;
+  }
+  .mini-bars {
+    gap: 4px;
+  }
+  .mini-bar {
+    width: 11px;
+  }
+}
+.ink-tile-text {
+  min-width: 0;
+  overflow: hidden;
+}
+.ink-tile .money-sm {
+  font-size: clamp(0.82rem, 3.7vw, 1.02rem);
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+@media (max-width: 360px) {
+  .ink-tile {
+    gap: 8px;
+    padding: 10px;
+  }
+  .ink-tile-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .money-xl {
+    font-size: 2.1rem;
+  }
+}
