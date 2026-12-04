@@ -31,7 +31,21 @@ npm run dev                    # opens http://localhost:5173
 
 ## 3. Deploy to Netlify
 
-**Option A – via GitHub (recommended, auto-deploys on every push)**
+**Option 0 – tested deploys via GitHub Actions (recommended)**
+
+Every push to `main` runs all tests (see *Testing* below) and deploys to Netlify **only if they all pass**
+(`.github/workflows/ci.yml`). One-time setup – GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**:
+
+| Secret | Where to get it |
+| --- | --- |
+| `NETLIFY_AUTH_TOKEN` | Netlify → avatar → **User settings → Applications → Personal access tokens → New access token** |
+| `NETLIFY_SITE_ID` | Netlify → your site → **Site configuration → Site details → Site ID** |
+| `VITE_SUPABASE_URL` | same value as in `.env.local` |
+| `VITE_SUPABASE_ANON_KEY` | same value as in `.env.local` |
+
+Then stop drag-and-drop deploys (and don't also link the repo in Netlify – that would deploy without waiting for tests).
+
+**Option A – via GitHub (auto-deploys on every push, but without waiting for tests)**
 
 1. Push this folder to a **private** GitHub repo.
 2. In Netlify: **Add new site → Import an existing project → GitHub** and pick the repo.
@@ -75,6 +89,21 @@ Each sheet should be named like `Sep-26` / `Nov-25`, laid out like the original 
 You'll see a preview of every month first. *Replace existing entries* (on by default) swaps those months' old entries for the imported ones, so running it twice won't duplicate anything. New rows are saved **before** old ones are removed, so a failed import never loses data. Imported entries are dated the 1st of their month. Max file size 5 MB; titles are trimmed to 120 characters and category names to 40.
 
 ---
+
+## Testing
+
+```bash
+npm test            # everything: lint → unit tests → build → end-to-end tests (~15 min)
+npm run test:unit   # offline-sync rules, under a second
+npm run test:e2e    # browser tests against the built app (run `npm run build` first)
+npm run test:e2e -- offline dupes   # just some suites
+```
+
+- `tests/` – unit tests (Node's built-in runner) for the offline outbox: an add queued twice is one add, add-then-delete never reaches the server, etc.
+- `e2e/` – Playwright suites run against `dist/` with Netlify's headers: offline + sync, duplicate protection,
+  swipe to delete, themes, 18 phones/tablets/computers in light and dark, Safari engine, and more.
+- Tests **never use a real account**: they run as a guest (data in memory) or against a simulated Supabase.
+- **Rule:** every bug fix comes with a test that failed before the fix, so the same bug can't come back.
 
 ## How the numbers work
 

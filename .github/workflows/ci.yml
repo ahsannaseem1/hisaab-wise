@@ -1,0 +1,92 @@
+# Every push and pull request: lint → unit tests → build → end-to-end tests on the built app.
+# Pushes to main deploy to Netlify ONLY if every test passed – a failing build never reaches users.
+#
+# Tests never touch the real database: they run as a guest or against a simulated Supabase,
+# so the test build uses a dummy project URL.
+#
+# Deploy needs these repository secrets (Settings → Secrets and variables → Actions):
+#   NETLIFY_AUTH_TOKEN      Netlify → User settings → Applications → Personal access tokens
+#   NETLIFY_SITE_ID         Netlify → Site configuration → Site details → Site ID
+#   VITE_SUPABASE_URL       same values as .env.local
+#   VITE_SUPABASE_ANON_KEY
+# Without them the tests still run; the deploy step is skipped.
+name: Test & deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Unit tests (offline sync rules)
+        run: npm run test:unit
+      - name: Build (test configuration)
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ci-test.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-test-key
+      - name: Install browsers
+        run: npx playwright install --with-deps chromium webkit
+      - name: End-to-end tests (guest + simulated database)
+        run: npm run test:e2e
+      - name: Keep screenshots when something fails
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-screenshots
+          path: e2e/shots/
+          retention-days: 7
+
+  deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+      NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+      HAS_SUPABASE: ${{ secrets.VITE_SUPABASE_URL != '' && secrets.VITE_SUPABASE_ANON_KEY != '' }}
+    steps:
+      - name: Check deploy is set up
+        id: ready
+        run: |
+          if [ -n "$NETLIFY_AUTH_TOKEN" ] && [ -n "$NETLIFY_SITE_ID" ] && [ "$HAS_SUPABASE" = "true" ]; then echo "ok=true" >> "$GITHUB_OUTPUT"
+          else echo "::notice::Deploy skipped – add the NETLIFY_AUTH_TOKEN, NETLIFY_SITE_ID, VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY secrets to deploy automatically."; fi
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/checkout@v4
+      - if: steps.ready.outputs.ok == 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - if: steps.ready.outputs.ok == 'true'
+        run: npm ci
+      - name: Build (production)
+        if: steps.ready.outputs.ok == 'true'
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      - name: Deploy to Netlify
+        if: steps.ready.outputs.ok == 'true'
+        run: npx --yes netlify-cli@27.23.0 deploy --prod --dir=dist --site="$NETLIFY_SITE_ID" --message="${{ github.sha }}"

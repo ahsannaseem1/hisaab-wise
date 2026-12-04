@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Check, Loader2, Trash2 } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useState } from 'react'
+import { useSubmitLock } from '../lib/useSubmitLock'
 import { toast } from 'sonner'
 import { useData } from '../context/DataContext'
 import { useTheme } from '../context/ThemeContext'
@@ -30,7 +31,7 @@ function CategoryForm({ category, onDone }) {
   const [icon, setIcon] = useState(category?.icon ?? 'wallet')
   const [budget, setBudget] = useState(category?.budget ? cleanAmount(String(category.budget)) : '')
   const [busy, setBusy] = useState(false)
-  const locked = useRef(false) // one tap = one save (see AddTx)
+  const lock = useSubmitLock() // one tap = one save
   const [confirm, setConfirm] = useState(false)
   const [error, setError] = useState('')
   const count = category ? expenses.filter((e) => e.category_id === category.id).length : 0
@@ -45,8 +46,7 @@ function CategoryForm({ category, onDone }) {
     const b = budget.trim() ? parseAmount(budget) : null
     if (b !== null && !(b >= 0)) return setError('Budget must be a number')
     if (b !== null && b > MAX_AMOUNT) return setError('That budget is too large')
-    if (locked.current) return
-    locked.current = true
+    if (!lock.take()) return
     setBusy(true)
     try {
       const row = { name: clean, color, icon, budget: b }
@@ -56,7 +56,7 @@ function CategoryForm({ category, onDone }) {
       toast.success(category ? 'Category updated' : 'Category added')
       onDone()
     } catch (err) {
-      locked.current = false
+      lock.release()
       setError(err.code === '23505' ? 'A category with this name already exists' : err.message)
     } finally {
       setBusy(false)

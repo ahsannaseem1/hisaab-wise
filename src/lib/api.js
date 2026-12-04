@@ -67,7 +67,9 @@ export async function loadAll() {
 
 export async function insertRow(table, row) {
   if (isGuest()) return guestApi.insertRow(table, row) // guest: memory only, never the database
-  const { data, error } = await supabase.from(table).insert(row).select().single()
+  // upsert on our own id: if this add already reached the server (reply lost, sent twice) it updates
+  // that same row instead of creating a duplicate
+  const { data, error } = await supabase.from(table).upsert(row, { onConflict: 'id' }).select().single()
   if (error) raise(error)
   return normRow(table, data)
 }

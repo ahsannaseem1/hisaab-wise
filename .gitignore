@@ -29,3 +29,7 @@ LOGIN.txt
 
 # on-device text reader, copied from node_modules at build time
 public/ocr/
+
+# end-to-end test screenshots
+e2e/shots/
+e2e/videos/

@@ -63,7 +63,16 @@ export const newId = () =>
 export function enqueue(ops, op, inflight = null) {
   const next = ops.map((o) => ({ ...o }))
   const same = (o) => o.table === op.table && o.id === op.id
-  if (op.op === 'insert') return [...next, op]
+  if (op.op === 'insert') {
+    // the same add queued twice (one id) stays one add
+    const dup = next.find((o) => same(o) && o.op === 'insert')
+    if (dup) {
+      dup.row = { ...dup.row, ...op.row }
+      dup.qid = op.qid
+      return next
+    }
+    return [...next, op]
+  }
   if (op.op === 'update') {
     const ins = next.find((o) => same(o) && o.op === 'insert')
     if (ins) {

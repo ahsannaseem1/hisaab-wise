@@ -296,12 +296,14 @@ export function DataProvider({ children }) {
   }
 
   const save = useCallback(
-    async (table, row) => {
+    async (table, row, { id: draft } = {}) => {
       const key = STATE_KEY[table]
       const { id, ...rest } = withMonth(table, row)
       // Before the database update has been run, don't send the new columns (they'd be rejected).
       if (!dataRef.current.features?.paymentMethods) for (const c of NEW_COLS) delete rest[c]
-      const newRowId = id ? null : newId() // our own id: a retried add can never create a duplicate
+      // Our own id for a new row (the form's draft id when it has one): sending the same add twice
+      // – double tap, retry, lost reply, offline sync – updates that one row instead of making another.
+      const newRowId = id ? null : draft || newId()
       writes.current++
       let saved
       const uid = uidRef.current

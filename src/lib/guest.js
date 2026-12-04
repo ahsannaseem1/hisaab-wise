@@ -177,6 +177,13 @@ export const guestApi = {
   async insertRow(table, row) {
     await tick()
     const data = read()
+    // same id again (sent twice): update that row, never add a second one
+    const at = row.id ? data[table].findIndex((r) => r.id === row.id) : -1
+    if (at >= 0) {
+      data[table][at] = { ...data[table][at], ...row }
+      write(data)
+      return clone(data[table][at])
+    }
     if (table === 'categories' && data.categories.some((c) => c.name.toLowerCase() === row.name.toLowerCase())) throw duplicate()
     const saved = { id: uid(), created_at: new Date().toISOString(), ...(table === 'loans' && !row.status ? { status: 'pending' } : {}), ...row }
     data[table].unshift(saved)

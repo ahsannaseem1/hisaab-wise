@@ -87,8 +87,8 @@ function useSplash() {
 
 function Gate() {
   const { session, ready } = useAuth()
-  if (typeof window !== 'undefined' && window.location.pathname === '/orb-lab') return lazyPage(<OrbLab />)
   const splashDone = useSplash()
+  if (typeof window !== 'undefined' && window.location.pathname === '/orb-lab') return lazyPage(<OrbLab />)
   if (!ready || !splashDone) return <Splash />
   if (!session) return <SignedOut />
   return (
