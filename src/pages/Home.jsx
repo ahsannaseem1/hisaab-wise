@@ -1,16 +1,18 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowDownLeft, ArrowUpRight, Bell, ChevronDown, Eye, EyeOff, HandCoins, Inbox, PieChart, ScanLine, Target, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import Tick from '../components/Tick'
 import TxRow, { SwipeGroup } from '../components/TxRow'
 import useSwipe from '../components/useSwipe'
 import { useData } from '../context/DataContext'
-import { monthLabel, money, monthKey } from '../lib/format'
+import { monthLabel, money, monthKey, shiftMonth } from '../lib/format'
+import { summarize } from '../lib/stats'
 import { delta, spendingPeriod, transactions } from '../lib/insights'
 import { buildNotifications, unreadCount, useReadIds } from '../lib/notify'
 import { haptic } from '../lib/haptics'
+import { sounds } from '../lib/sound'
 import { writePref } from '../lib/storage'
 import useUserName from '../lib/useUserName'
 import { InkCard } from '../ui/InkCard'
@@ -87,34 +89,64 @@ function SpendingCard({ expenses }) {
   )
 }
 
-const MONTH_SLIDE = {
-  // dir 1 = to a later month (swipe left): old card leaves to the left, new one comes from the right
-  enter: (dir) => ({ x: dir >= 0 ? 70 : -70, opacity: 0, scale: 0.97, rotateY: dir >= 0 ? -8 : 8 }),
-  center: { x: 0, opacity: 1, scale: 1, rotateY: 0, transition: { type: 'spring', stiffness: 260, damping: 28 } },
-  exit: (dir) => ({ x: dir >= 0 ? -70 : 70, opacity: 0, scale: 0.97, rotateY: dir >= 0 ? 8 : -8, transition: { duration: 0.22, ease: [0.4, 0, 1, 1] } }),
+// Month change = a deck of cards: the current month flies off the way you swiped, and the next
+// month's card rises from the stack underneath. Only transform + opacity move (smooth on phones), and
+// the leaving card drops its glass blur while it moves (blur is what makes animations stutter).
+const STACK = {
+  enter: { scale: 0.92, y: 14, opacity: 0.6, zIndex: 1 },
+  center: { scale: 1, y: 0, x: 0, rotate: 0, opacity: 1, zIndex: 1, transition: { type: 'spring', stiffness: 300, damping: 30, mass: 0.9 } },
+  // dir 1 = to a later month (swipe left): the card leaves to the left
+  exit: (dir) => ({ x: dir >= 0 ? '-115%' : '115%', y: -8, rotate: dir >= 0 ? -6 : 6, opacity: 0, zIndex: 3, transition: { duration: 0.42, ease: [0.32, 0.72, 0, 1] } }),
 }
 
 export default function Home() {
   const data = useData()
-  const { summary, month, monthDir, stepMonth, isCurrentMonth, categories, expenses, loans, busy } = data
+  const { summary, month, monthDir, setMonth, categories, expenses, loans, busy, deductLoans } = data
   const navigate = useNavigate()
   const name = useUserName()
   const hidden = useHidden()
   const read = useReadIds()
   const unread = useMemo(() => unreadCount(buildNotifications(data), read), [data, read])
-  // after the first month change, the card's own entrance animation is replaced by the month slide
-  const changed = useRef(false)
-  const shownMonth = useRef(month)
-  const lastBalance = useRef(null) // the balance on screen before the month changed: the new card rolls from it
-  const rollFrom = useRef(undefined)
-  if (month !== shownMonth.current) {
-    changed.current = true
-    shownMonth.current = month
-    rollFrom.current = lastBalance.current ?? undefined
+  // The card has its own month, which switches instantly; the rest of the page follows as a background
+  // (interruptible) update – so the card animation never waits for the whole screen to re-render.
+  const [view, setView] = useState(month)
+  const [viewDir, setViewDir] = useState(monthDir)
+  useEffect(() => {
+    // month changed somewhere else (another page): follow it
+    setView((v) => (v === month ? v : month))
+    setViewDir(monthDir)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [month])
+  const isCurrentMonth = view >= monthKey()
+  const [moving, setMoving] = useState(false) // while the cards move: no glass blur (smoother)
+  const step = (d) => {
+    if (d > 0 && isCurrentMonth) return
+    const next = shiftMonth(view, d)
+    setViewDir(d)
+    setView(next)
+    setMoving(true) // same render as the switch: no glass blur from the very first frame
+    startTransition(() => setMonth(next))
   }
-  const balance = busy ? 0 : summary.balance
-  lastBalance.current = balance
-  const swipe = useSwipe({ onLeft: () => !isCurrentMonth && stepMonth(1), onRight: () => stepMonth(-1) })
+  const card = useMemo(() => (view === month ? summary : summarize({ month: view, ...data, categories, deductLoans })), [view, month, summary, data, categories, deductLoans])
+  // after the first month change, the card's own entrance animation is replaced by the deck animation
+  const changed = useRef(false)
+  const shownMonth = useRef(view)
+  if (view !== shownMonth.current) {
+    changed.current = true
+    shownMonth.current = view
+  }
+  const balance = busy ? 0 : card.balance
+  // whoosh (if sounds are on) + a light haptic tick as the card leaves
+  useEffect(() => {
+    if (!changed.current) return
+    sounds.month(viewDir)
+    haptic(8)
+    setMoving(true)
+    const t = setTimeout(() => setMoving(false), 480)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [view])
+  const swipe = useSwipe({ onLeft: () => step(1), onRight: () => step(-1) })
   const catById = useMemo(() => Object.fromEntries(categories.map((c) => [c.id, c])), [categories])
 
   const recent = useMemo(() => transactions({ expenses: summary.expenses, incomes: summary.incomes }).slice(0, 6), [summary.expenses, summary.incomes])
@@ -140,35 +172,26 @@ export default function Home() {
         <p className="hello">
           {greeting()}, <strong>{name.split(' ')[0]}</strong>
         </p>
-        <MonthPill label={monthLabel(month, 'short')} onPrev={() => stepMonth(-1)} onNext={() => stepMonth(1)} nextDisabled={isCurrentMonth} />
+        <MonthPill label={monthLabel(view, 'short')} onPrev={() => step(-1)} onNext={() => step(1)} nextDisabled={isCurrentMonth} />
       </div>
 
       <div className="home-grid">
       <div className="home-main">
-      <div {...swipe} className="ink-swipe">
-        {/* Month change: the card slides out the way you swiped, the new month slides in, digits roll */}
-        <AnimatePresence mode="popLayout" initial={false} custom={monthDir}>
-        <motion.div
-          key={month}
-          custom={monthDir}
-          variants={MONTH_SLIDE}
-          initial="enter"
-          animate="center"
-          exit="exit"
-          onAnimationStart={(def) => def === 'center' && changed.current && haptic(8)}
-        >
+      <div {...swipe} className={`ink-swipe ${moving ? 'is-moving' : ''}`}>
+        <span className="ink-deck" aria-hidden="true" />
+        <AnimatePresence mode="popLayout" initial={false} custom={viewDir}>
+        <motion.div key={view} className="ink-stack-card" custom={viewDir} variants={STACK} initial="enter" animate="center" exit="exit">
         <InkCard
-          roll
+          count={!changed.current}
           initial={changed.current ? false : undefined}
           icon={Wallet}
-          label={isCurrentMonth ? 'Available Balance' : `Balance · ${monthLabel(month)}`}
+          label={isCurrentMonth ? 'Available Balance' : `Balance · ${monthLabel(view)}`}
           value={balance}
-          rollFrom={rollFrom.current}
-          pill={summary.income ? `${money(summary.income)} income ${month === monthKey() ? 'this month' : `in ${monthLabel(month, 'name')}`}` : 'No income added yet'}
-          pillTone={summary.income ? 'pos' : 'muted'}
+          pill={card.income ? `${money(card.income)} income ${view === monthKey() ? 'this month' : `in ${monthLabel(view, 'name')}`}` : 'No income added yet'}
+          pillTone={card.income ? 'pos' : 'muted'}
           tiles={[
-            { icon: ArrowDownLeft, label: 'Income', value: summary.income, tone: 'income', onClick: () => navigate('/transactions?type=incomes') },
-            { icon: ArrowUpRight, label: 'Expenses', value: summary.spent, tone: 'expense', onClick: () => navigate('/transactions?type=expenses') },
+            { icon: ArrowDownLeft, label: 'Income', value: card.income, tone: 'income', onClick: () => navigate('/transactions?type=incomes') },
+            { icon: ArrowUpRight, label: 'Expenses', value: card.spent, tone: 'expense', onClick: () => navigate('/transactions?type=expenses') },
           ]}
         >
           <button type="button" className="eye-btn" onClick={toggleHidden} aria-label={hidden ? 'Show amounts' : 'Hide amounts'}>

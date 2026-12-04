@@ -94,7 +94,7 @@ await step('Transactions filters', async () => {
   await p.locator('.pay-filter .chip').click(); await p.locator('.pay-filter .dropdown-menu button', { hasText: /^Cash$/ }).click(); await p.waitForTimeout(150); await settle(p)
   check('filter by payment method (Cash only)', (await p.locator('.tx-sub').allInnerTexts()).every((x) => /Cash/.test(x)))
   await p.locator('.pay-filter .chip').click(); await p.locator('.pay-filter .dropdown-menu button', { hasText: 'Any method' }).click()
-  await p.getByRole('button', { name: 'Search' }).click(); await p.getByLabel('Search transactions').fill('salary'); await p.waitForTimeout(300)
+  await p.getByRole('button', { name: 'Search' }).click(); await p.getByLabel('Search transactions').fill('salary'); await p.waitForTimeout(150); await settle(p)
   check('search', (await p.locator('.tx-title').allInnerTexts()).every((x) => /salary/i.test(x)) && (await p.locator('.tx-row').count()) > 0)
   check('grouped by day', (await p.locator('.day-head').count()) >= 1)
 })

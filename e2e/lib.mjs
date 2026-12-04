@@ -160,3 +160,61 @@ export async function settle(page, { timeout = 5000 } = {}) {
     )
     .catch(() => {}) // never hangs a test – the checks after it still run and report
 }
+
+/**
+ * A simulated Supabase for a browser context (no real account, no real database):
+ * sign-in always works, tables are in memory, and the "hisaab-ai" function is answered by `ai(body)`.
+ * Returns { db, aiCalls } so a test can look at what was sent.
+ */
+export async function fakeSupabase(ctx, { ai = () => ({ status: 503, json: { error: 'not_configured' } }), prefs = { 'pl:theme': 'light' }, empty = false } = {}) {
+  const UID = 'u-test'
+  const today = new Date().toISOString().slice(0, 10)
+  const month = today.slice(0, 7)
+  const db = {
+    categories: [['Food', 'food', 20000], ['Transport', 'car', null], ['Bills', 'bills', 15000]].map(([name, icon, budget], i) => ({ id: `c${i}`, user_id: UID, kind: 'expense', name, icon, color: '#2a78d6', budget, sort_order: i, created_at: '2026-01-01T00:00:00Z' })),
+    expenses: [
+      { id: 'e1', user_id: UID, title: 'Groceries', amount: 6500, spent_on: today, month, category_id: 'c0', payment_method: 'Cash', note: 'secret note', created_at: '2026-01-01T00:00:00Z' },
+      { id: 'e2', user_id: UID, title: 'Fuel', amount: 3000, spent_on: today, month, category_id: 'c1', payment_method: 'Debit card', created_at: '2026-01-01T00:00:00Z' },
+    ],
+    incomes: [{ id: 'i1', user_id: UID, title: 'Salary', amount: 120000, received_on: today, month, created_at: '2026-01-01T00:00:00Z' }],
+    loans: [], goals: [], goal_contributions: [],
+  }
+  if (empty) for (const t of Object.keys(db)) db[t] = [] // a brand-new account
+  const aiCalls = []
+  const user = { id: UID, aud: 'authenticated', role: 'authenticated', email: 'tester@hisaabwise.invalid', user_metadata: { prefs }, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' }
+  await ctx.route(/supabase\.co\/auth\/v1\/token/, (r) => r.fulfill({ json: { access_token: 'fake', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'r', user } }))
+  await ctx.route(/supabase\.co\/auth\/v1\/user/, (r) => r.fulfill({ json: user }))
+  await ctx.route(/supabase\.co\/auth\/v1\/logout/, (r) => r.fulfill({ status: 204, body: '' }))
+  await ctx.route(/supabase\.co\/functions\/v1\/hisaab-ai/, async (r) => {
+    if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*' }, body: 'ok' })
+    const body = r.request().postDataJSON()
+    aiCalls.push({ body, auth: r.request().headers().authorization })
+    const out = await ai(body)
+    if (out.delay) await new Promise((res) => setTimeout(res, out.delay))
+    r.fulfill({ status: out.status || 200, json: out.json, headers: { 'Access-Control-Allow-Origin': '*' } })
+  })
+  await ctx.route(/supabase\.co\/rest\/v1\//, async (r) => {
+    const req = r.request(), m = req.method(), table = new URL(req.url()).pathname.split('/').pop()
+    const single = /vnd\.pgrst\.object/.test(req.headers()['accept'] || '')
+    if (m === 'GET') return r.fulfill({ json: db[table] || [], headers: { 'content-range': `0-${(db[table] || []).length}/*` } })
+    if (m === 'POST') {
+      // like the real database: names are unique per kind, so there's no constraint on (user_id, name)
+      if (/on_conflict=user_id%2Cname|on_conflict=user_id,name/.test(req.url())) return r.fulfill({ status: 400, json: { code: '42P10', message: 'there is no unique or exclusion constraint matching the ON CONFLICT specification' } })
+      const rows = [].concat(req.postDataJSON()).map((row) => { const ex = db[table].find((x) => x.id === row.id); if (ex) return Object.assign(ex, row); const s = { id: row.id || `srv-${Math.random()}`, user_id: UID, created_at: new Date().toISOString(), ...row }; db[table].unshift(s); return s })
+      return r.fulfill({ status: 201, json: single ? rows[0] : rows })
+    }
+    const id = new URL(req.url()).searchParams.get('id')?.replace(/^eq\./, '')
+    if (m === 'PATCH') { const row = db[table].find((x) => x.id === id); if (row) Object.assign(row, req.postDataJSON()); return r.fulfill({ json: single ? row : row ? [row] : [] }) }
+    if (m === 'DELETE') { db[table] = db[table].filter((x) => x.id !== id); return r.fulfill({ status: 204, body: '' }) }
+    r.fulfill({ status: 400, json: {} })
+  })
+  return { db, aiCalls }
+}
+
+/** Sign in on the simulated Supabase. */
+export async function fakeSignIn(page) {
+  await page.goto(BASE + '/'); await page.waitForTimeout(1500)
+  await page.getByPlaceholder('Username').fill('tester'); await page.getByPlaceholder('Password').fill('x')
+  await page.getByRole('button', { name: /^Sign in$/ }).click()
+  await page.locator('.ink-card').first().waitFor({ timeout: 20000 }); await page.waitForTimeout(800)
+}

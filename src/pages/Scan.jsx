@@ -3,7 +3,10 @@ import { Check, CameraOff, ImagePlus, Loader2, X, Zap, ZapOff } from 'lucide-rea
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Tick from '../components/Tick'
+import { guessCategoryName } from '../lib/categorize'
 import { money } from '../lib/format'
+import { forOcr, uprightCanvas } from '../lib/image'
+import { onlineOn, readReceiptOnline } from '../lib/onlineAI'
 import { parseReceipt, readImage } from '../lib/receipt'
 import { sounds } from '../lib/sound'
 import Orb from '../ui/Orb'
@@ -65,12 +68,37 @@ export default function Scan() {
     }
   }
 
+  const online = onlineOn()
   const run = async (image) => {
     setResult(null)
     setBusy({ stage: 'Getting ready', pct: 0 })
     try {
-      const text = await readImage(image, (p) => setBusy(p))
-      const r = parseReceipt(text, mode)
+      // upright (iPhone rotation tag) and phone-sized: much faster, and no running out of memory
+      const canvas = await uprightCanvas(image, 1800)
+      let r = null
+      if (onlineOn()) {
+        // Signed in + online: Hisaab AI (Gemini) reads the photo – far better with real receipts
+        setBusy({ stage: 'Hisaab AI is reading', pct: null })
+        try {
+          const o = await readReceiptOnline(canvas)
+          if (o?.readable && (o.total || o.merchant)) {
+            r = {
+              amount: o.total,
+              merchant: o.merchant,
+              date: o.date,
+              method: mode === 'card' ? o.method || 'Debit card' : o.method,
+              categoryHint: mode === 'bill' ? 'Bills' : o.category || guessCategoryName(o.merchant || ''),
+              via: 'online',
+            }
+          }
+        } catch {
+          /* no internet / quota / not set up yet → read it on the phone instead */
+        }
+      }
+      if (!r) {
+        const text = await readImage(forOcr(canvas), (p) => setBusy(p))
+        r = { ...parseReceipt(text, mode), via: 'device' }
+      }
       setResult(r)
       sounds.success()
     } catch {
@@ -146,7 +174,7 @@ export default function Scan() {
         <AnimatePresence mode="wait">
           {busy ? (
             <motion.div key="busy" className="scan-pill" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-              <Loader2 className="spin" size={16} /> {busy.stage}… {Math.round((busy.pct || 0) * 100)}%
+              <Loader2 className="spin" size={16} /> {busy.stage}…{busy.pct === null ? '' : ` ${Math.round((busy.pct || 0) * 100)}%`}
             </motion.div>
           ) : found ? (
             <motion.div key="found" className="scan-pill" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
@@ -200,7 +228,15 @@ export default function Scan() {
           </button>
         </div>
         <input ref={fileRef} type="file" accept="image/*" hidden onChange={pickFile} />
-        <p className="scan-privacy">Read privately on your phone · photos are not saved</p>
+        <p className="scan-privacy">
+          {result?.via === 'online'
+            ? 'Read by Hisaab AI online (Google Gemini) · photos are not saved'
+            : result?.via === 'device' && online
+              ? 'Read on your phone (online reader unavailable) · photos are not saved'
+              : online
+                ? 'Read by Hisaab AI online (Google Gemini) · photos are not saved'
+                : 'Read privately on your phone · photos are not saved'}
+        </p>
       </div>
     </div>
   )

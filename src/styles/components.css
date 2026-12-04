@@ -514,6 +514,16 @@
   gap: 12px;
   min-width: 0;
 }
+/* the week / month total shrinks on very narrow phones (e.g. Galaxy Z Fold folded), never cut off */
+.spend-left .money-lg {
+  font-size: clamp(1.3rem, 7vw, 2rem);
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .spend-body .mini-bars {
+    gap: 4px;
+  }
+}
 .delta-pill {
   display: inline-flex;
   align-items: center;
@@ -1393,41 +1403,46 @@ button:active .orb {
   height: 500px;
 }
 
-/* ═══════════════ Rolling digits (balance card month change) ═══════════════ */
-.rolling .roll-col,
-.rolling .roll-sep {
-  display: inline-block;
-  height: 1.12em;
-  line-height: 1.12em;
-  vertical-align: bottom;
-}
-.rolling .roll-col {
-  position: relative;
-  clip-path: inset(0 -0.3em); /* hide the other digits above/below, never the sides */
-}
-.rolling .roll-size {
-  visibility: hidden;
-}
-.rolling .roll-strip {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  translate: -50% 0;
-  transition: transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
-  will-change: transform;
-}
-.rolling .roll-strip > span {
-  height: 1.12em;
-}
-.rolling.no-roll .roll-strip {
-  transition: none;
-}
-
-/* balance card month slide: room for the 3D turn, the leaving card stays in place while it fades */
+/* ═══════════════ Balance card: a deck of month cards ═══════════════ */
 .ink-swipe {
   position: relative;
-  perspective: 1000px;
+  margin-bottom: 10px; /* room for the deck peeking out underneath */
+}
+.ink-stack-card {
+  position: relative;
+  will-change: transform, opacity;
+}
+/* two cards peeking out below = there are more months in the stack */
+.ink-deck,
+.ink-deck::after {
+  position: absolute;
+  left: 5%;
+  right: 5%;
+  bottom: -8px;
+  height: 14px; /* only peeks out below the card (the card is see-through glass) */
+  border-radius: 0 0 22px 22px;
+  background: linear-gradient(180deg, #4a4b52, #2a2b30);
+  opacity: 0.45;
+  pointer-events: none;
+}
+.ink-deck::after {
+  content: '';
+  left: 6%;
+  right: 6%;
+  bottom: -7px;
+  height: 10px;
+  opacity: 0.6;
+}
+:root[data-theme='dark'] .ink-deck,
+:root[data-theme='dark'] .ink-deck::after {
+  background: linear-gradient(180deg, #3a3b41, #1e1f23);
+}
+/* while cards move: no glass blur (it re-blurs the page every frame = stutter); a solid look-alike */
+.ink-swipe.is-moving .ink-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  background: linear-gradient(160deg, #4b4c53, #1c1c20) !important;
+}
+:root[data-theme='dark'] .ink-swipe.is-moving .ink-card {
+  background: linear-gradient(160deg, #3b3c42, #161618) !important;
 }

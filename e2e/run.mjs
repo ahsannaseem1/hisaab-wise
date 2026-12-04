@@ -16,6 +16,9 @@ const SUITES = [
   ['categories', {}], // show / hide / reorder, income categories
   ['monthswipe', {}], // balance card month slide + rolling digits
   ['orb', {}], // Hisaab AI orb drawn and moving everywhere
+  ['scan', {}], // receipt scanning: on the phone + Hisaab AI online (simulated)
+  ['firstload', {}], // brand-new account: default categories, no load error
+  ['aichat', {}], // Hisaab AI chat online (simulated Gemini): what's sent, fallbacks, switch
   ['account', {}],
   ['prefsync', {}],
   ['swipedel', {}],

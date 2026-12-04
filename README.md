@@ -90,6 +90,23 @@ You'll see a preview of every month first. *Replace existing entries* (on by def
 
 ---
 
+## Hisaab AI online (Google Gemini) – optional
+
+Signed-in users get smarter chat answers and receipt reading from Google Gemini (free tier). The key lives
+in a Supabase Edge Function (`supabase/functions/hisaab-ai/index.ts`), never in the app. Without it,
+everything still works on the phone. One-time setup:
+
+1. **Free Gemini key:** <https://aistudio.google.com> → **Get API key** → **Create API key** → copy it.
+2. **Supabase → Edge Functions → Secrets** → add `GEMINI_API_KEY` = your key.
+   (Optional `GEMINI_MODEL` to pin a model; default is Google's latest Flash.)
+3. **Supabase → Edge Functions → Deploy a new function → Via Editor** → name it exactly `hisaab-ai` →
+   replace the sample code with the contents of `supabase/functions/hisaab-ai/index.ts` → **Deploy**.
+   Leave **Verify JWT** on (only signed-in users can call it).
+
+What is sent: a money summary (totals, categories, budgets, goals, recent titles + amounts) and receipt
+photos – never names, emails or notes. Users can switch it off in **Profile → Hisaab AI preferences**.
+Guests never use it. Google's free tier has daily limits; when they're reached the app answers on the phone.
+
 ## Testing
 
 ```bash

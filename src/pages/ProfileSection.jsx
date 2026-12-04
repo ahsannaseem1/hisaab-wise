@@ -16,6 +16,7 @@ import { useTheme } from '../context/ThemeContext'
 import { displayName, prettyName } from '../lib/auth'
 import { layoutList, saveOrder, setHidden, useCatLayout } from '../lib/catLayout'
 import { clearChat } from '../lib/hisaabAI'
+import { aiPrefs } from '../lib/onlineAI'
 import { hapticsOn, setHapticsOn } from '../lib/haptics'
 import { money } from '../lib/format'
 import { PAY_ICONS, allMethods, payIcon, resetMethods, saveMethods } from '../lib/payments'
@@ -220,7 +221,8 @@ function Security() {
 }
 
 function AiPrefs() {
-  const [p, setP] = useState(() => ({ tips: true, typing: true, ...(readPref('pl:aiPrefs', {}) || {}) }))
+  const [p, setP] = useState(aiPrefs)
+  const { isGuest: guest } = useAuth()
   const set = (k, v) => {
     const next = { ...p, [k]: v }
     setP(next)
@@ -229,6 +231,14 @@ function AiPrefs() {
   return (
     <>
       <section className="card prefs-card">
+        {!guest && (
+          <SwitchRow
+            title="Online AI (Google Gemini)"
+            text={p.online ? 'Smarter answers and receipt reading. Sends a money summary (totals, categories, budgets, goals, recent amounts) – never your name, email or notes.' : 'Off: Hisaab AI and receipt scanning work only on this phone.'}
+            checked={p.online}
+            onChange={(v) => set('online', v)}
+          />
+        )}
         <SwitchRow title="Money tips" text="Hisaab AI insights in Notifications and on budgets" checked={p.tips} onChange={(v) => set('tips', v)} />
         <SwitchRow title="Typing animation" text="Answers appear word by word" checked={p.typing} onChange={(v) => set('typing', v)} />
         <button
@@ -247,7 +257,11 @@ function AiPrefs() {
           <Tick />
         </button>
       </section>
-      <p className="hint center-text">Private by design: Hisaab AI works entirely on your phone. Your money data is never sent to an AI company.</p>
+      <p className="hint center-text">
+        {guest || !p.online
+          ? 'Private: Hisaab AI is working entirely on this phone. Nothing is sent to an AI company.'
+          : 'With Online AI on, questions and receipt photos go to Google Gemini through Hisaab Wise’s own server (your key is never in the app). Turn it off any time to keep everything on this phone. Commands like setting budgets are always worked out on the phone.'}
+      </p>
     </>
   )
 }
@@ -255,8 +269,8 @@ function AiPrefs() {
 const FAQ = [
   ['How do I add an expense?', 'Tap + in the bar at the bottom, enter the amount, pick a category and how you paid, then Save.'],
   ['Does it work without internet?', 'Yes. Everything you add is saved on your phone and synced automatically when you are back online.'],
-  ['What is Hisaab AI?', 'A built-in assistant that answers questions about your own money: where it went, how to save, budgets and goals. It runs on your phone; nothing is sent to an AI company.'],
-  ['Can I scan receipts?', 'Yes: tap the scan icon on Home. The text is read on your phone and the amount, shop and date are filled in for you to check.'],
+  ['What is Hisaab AI?', 'A built-in assistant that answers questions about your own money: where it went, how to save, budgets and goals. Signed in and online it uses Google Gemini for smarter answers (a money summary is sent, never your name or notes); you can switch that off in Hisaab AI preferences and it then works only on your phone.'],
+  ['Can I scan receipts?', 'Yes: tap the scan icon on Home. Hisaab AI reads the photo (online with Gemini, or on your phone when offline or Online AI is off) and fills in the amount, shop, date and category for you to check.'],
   ['How do I get an account?', 'Accounts are created by the app owner only. Ask them for a username and password.'],
   ['I forgot my password', 'Ask the app owner to reset it. If Face ID is set up, you can still sign in with it.'],
 ]

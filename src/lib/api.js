@@ -109,12 +109,17 @@ export async function deleteIds(table, ids) {
 
 export async function upsertCategories(rows) {
   if (isGuest()) return guestApi.upsertCategories(rows) // guest: memory only, never the database
-  const { data, error } = await supabase
-    .from('categories')
-    .upsert(rows, { onConflict: 'user_id,name', ignoreDuplicates: true })
-    .select()
-  if (error) raise(error)
-  return data.map(normCat)
+  // Add only the expense categories this person doesn't have yet (names compared ignoring capitals).
+  // Done in two steps instead of an "upsert on name": names are unique per kind (expense / income)
+  // since the income-categories update, so there's no single name rule to upsert on.
+  const { data: existing, error: e1 } = await supabase.from('categories').select('*')
+  if (e1) raise(e1)
+  const have = new Set(existing.filter((c) => (c.kind || 'expense') === 'expense').map((c) => c.name.toLowerCase()))
+  const missing = rows.filter((r) => !have.has(r.name.toLowerCase()) && have.add(r.name.toLowerCase()))
+  if (!missing.length) return []
+  const { data, error } = await supabase.from('categories').insert(missing).select()
+  if (error && error.code !== '23505') raise(error) // 23505: added meanwhile on another device – fine
+  return (data || []).map(normCat)
 }
 
 /** Send one queued offline change. Safe to repeat: adds are upserts by id, edits/deletes by id. */

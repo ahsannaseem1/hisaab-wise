@@ -1,5 +1,6 @@
-// Receipt reading, entirely on the phone: tesseract.js (served from this site) turns the photo into
-// text, then simple rules pick out the shop, total, date and payment method.
+// Receipt reading on the phone (used offline, for guests, or when the online reader isn't available):
+// tesseract.js (served from this site) turns a prepared photo (lib/image.js forOcr) into text, then
+// simple rules pick out the shop, total, date and payment method.
 
 import { guessCategoryName } from './categorize'
 import { todayISO } from './format'

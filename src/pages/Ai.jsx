@@ -9,6 +9,7 @@ import { useData } from '../context/DataContext'
 import { money } from '../lib/format'
 import { answer, clearChat, loadChat, monthsFromNow, saveChat } from '../lib/hisaabAI'
 import { sounds } from '../lib/sound'
+import { askOnline, moneySummary, onlineOn } from '../lib/onlineAI'
 import { readPref } from '../lib/storage'
 import useUserName from '../lib/useUserName'
 import Money from '../ui/Money'
@@ -273,16 +274,25 @@ export default function Ai({ panel = false, onClose, initialQ }) {
     setMsgs((m) => [...m, { id: uid(), role: 'user', text: q, at: Date.now() }])
     setThinking(true)
     sounds.tap?.()
-    setTimeout(
-      () => {
-        const a = answer(q, data, { name: first })
-        const id = uid()
-        setThinking(false)
-        setAnimId(id)
-        setMsgs((m) => [...m, { id, role: 'ai', at: Date.now(), ...a }])
-      },
-      reduce ? 150 : 700 + Math.random() * 500,
-    )
+    const started = Date.now()
+    const reply = (a) => {
+      const id = uid()
+      setThinking(false)
+      setAnimId(id)
+      setMsgs((m) => [...m, { id, role: 'ai', at: Date.now(), ...a }])
+    }
+    const local = answer(q, data, { name: first })
+    // Commands with buttons (set budgets, create a goal …) are always worked out on the phone, so what
+    // the buttons save is exact. Everything else: Hisaab AI online when available, else on the phone.
+    const writes = (local.actions || []).filter((x) => x.kind !== 'navigate')
+    if (onlineOn() && !writes.length) {
+      const history = [...msgs.slice(-10), { role: 'user', text: q }].map((m) => ({ role: m.role, text: [m.text, m.after].filter(Boolean).join('\n\n') }))
+      askOnline(history, moneySummary(data))
+        .then((text) => reply({ text, chips: local.chips, actions: local.actions, online: true })) // keep handy links (e.g. Open Budget Planner)
+        .catch(() => reply(local))
+      return
+    }
+    setTimeout(() => reply(local), Math.max(0, (reduce ? 150 : 700 + Math.random() * 500) - (Date.now() - started)))
   }
 
   // ?q=… (from budgets / notifications) → ask straight away
