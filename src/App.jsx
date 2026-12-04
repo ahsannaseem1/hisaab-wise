@@ -4,6 +4,7 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigate } from
 import { Toaster } from 'sonner'
 import Layout from './components/Layout'
 import UpdatePrompt from './components/UpdatePrompt'
+import Ambient from './ui/Ambient'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { DataProvider } from './context/DataContext'
 import { ThemeProvider, useTheme } from './context/ThemeContext'
@@ -29,6 +30,7 @@ const loadInsights = () => import('./pages/Insights')
 const Insights = lazy(loadInsights)
 const Ai = lazy(() => import('./pages/Ai'))
 const Scan = lazy(() => import('./pages/Scan'))
+const OrbLab = lazy(() => import('./pages/OrbLab'))
 // Fetch Insights in the background shortly after start-up, so tapping it never waits on a download.
 if (typeof window !== 'undefined') setTimeout(() => (window.requestIdleCallback || ((f) => f()))(() => loadInsights().catch(() => {})), 4000) // offline: it's in the app cache anyway
 
@@ -85,6 +87,7 @@ function useSplash() {
 
 function Gate() {
   const { session, ready } = useAuth()
+  if (typeof window !== 'undefined' && window.location.pathname === '/orb-lab') return lazyPage(<OrbLab />)
   const splashDone = useSplash()
   if (!ready || !splashDone) return <Splash />
   if (!session) return <SignedOut />
@@ -123,6 +126,7 @@ export default function App() {
   return (
     <ThemeProvider>
       <MotionConfig reducedMotion="user">
+        <Ambient />
         <Toasts />
         <UpdatePrompt />
         {isConfigured ? (

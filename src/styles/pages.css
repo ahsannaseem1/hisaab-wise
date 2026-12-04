@@ -1185,3 +1185,43 @@
   width: 18px;
   flex-shrink: 0;
 }
+
+/* /orb-lab */
+.orb-lab {
+  min-height: 100dvh;
+  padding: calc(var(--sat) + 20px) 16px 40px;
+  background: #1c1c1e;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.orb-lab-stage {
+  position: relative;
+  height: 260px;
+  overflow: hidden;
+  border-radius: 20px;
+}
+.orb-lab-text {
+  font-size: 1.35rem;
+  line-height: 1.6;
+  color: rgba(255, 255, 255, 0.85);
+}
+.orb-lab-big {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.orb-lab-states,
+.orb-lab-sizes {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.orb-lab-sizes {
+  padding: 20px;
+  border-radius: 20px;
+  background: #f4f4f6;
+}

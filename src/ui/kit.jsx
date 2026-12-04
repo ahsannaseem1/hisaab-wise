@@ -66,7 +66,8 @@ export function IconTile({ icon, Icon, size = 44, tone, className = '' }) {
 }
 
 /** Horizontally scrollable chips. */
-export function Chips({ items, value, onChange, className = '', label }) {
+export function Chips({ items, value, onChange, className = '', label, id }) {
+  const lens = id || label || 'chips'
   return (
     <div className={`chips ${className}`} role="tablist" aria-label={label}>
       {items.map((it) => {
@@ -75,8 +76,11 @@ export function Chips({ items, value, onChange, className = '', label }) {
         const on = value === key
         return (
           <button key={key} type="button" role="tab" aria-selected={on} className={`chip ${on ? 'on' : ''}`} onClick={() => onChange(key)}>
-            {it.icon ? createElement(it.icon, { size: 15 }) : null}
-            {text}
+            {on && <motion.span layoutId={`lens-${lens}`} className="chip-lens" transition={{ type: 'spring', stiffness: 480, damping: 34 }} />}
+            <span className="chip-label">
+              {it.icon ? createElement(it.icon, { size: 15 }) : null}
+              {text}
+            </span>
             <Tick />
           </button>
         )

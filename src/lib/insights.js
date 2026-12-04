@@ -188,3 +188,27 @@ const monthsBetween = (a, b) => {
 
 /** Short transaction reference shown on Details, e.g. #HW-3F9A2C */
 export const txRef = (row) => `#HW-${String(row.id || '').replace(/-/g, '').slice(0, 6).toUpperCase()}`
+
+/** One month's numbers – the same rules as Transactions (income vs expenses; loans are separate). */
+export function monthStats(m, { expenses = [], incomes = [] }) {
+  const ex = expenses.filter((e) => e.month === m)
+  const inc = incomes.filter((i) => i.month === m)
+  const income = sumAmt(inc)
+  const spent = sumAmt(ex)
+  return { m, income, spent, net: income - spent, rate: income > 0 ? (income - spent) / income : null, ex, inc }
+}
+
+/** Income grouped by source (title), like categories for spending. */
+export function bySource(incomes) {
+  const total = sumAmt(incomes)
+  const map = new Map()
+  for (const r of incomes) map.set(r.title.trim(), (map.get(r.title.trim()) || 0) + r.amount)
+  return [...map.entries()].map(([name, amount]) => ({ id: name, name, amount, pct: total ? amount / total : 0 })).sort((a, b) => b.amount - a.amount)
+}
+
+/** First month that has any data (for the "All" range). */
+export function firstMonth({ expenses = [], incomes = [] }) {
+  let min = null
+  for (const r of [...expenses, ...incomes]) if (r.month && (!min || r.month < min)) min = r.month
+  return min
+}

@@ -44,7 +44,7 @@ function insightFor(row, type, data) {
 export default function TxDetails() {
   const { type, id } = useParams()
   const data = useData()
-  const { categories, remove, save } = data
+  const { categories, softRemove, save } = data
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -77,16 +77,9 @@ export default function TxDetails() {
   }
   const del = async () => {
     if (!confirm) return setConfirm(true)
-    setBusy(true)
-    try {
-      await remove(type, row.id)
-      sounds.remove()
-      toast.success(`Deleted ${row.title}`)
-      navigate(-1)
-    } catch (e) {
-      toast.error(e.message)
-      setBusy(false)
-    }
+    sounds.remove()
+    softRemove(type, row) // Undo for 5 s, then it's deleted for real
+    navigate(-1)
   }
   const flipLoan = async () => {
     try {
@@ -109,7 +102,9 @@ export default function TxDetails() {
     <Screen variant="sky" className="details">
       <TopBar left={<BackBtn />} title="Details" right={<RoundBtn icon={Share2} label="Share" onClick={share} className="glass" />} />
       <motion.div className="details-hero" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }}>
-        {income ? <IconTile Icon={TrendingUp} size={76} className="big" tone="pos" /> : loan ? <IconTile Icon={Landmark} size={76} className="big" /> : <IconTile icon={cat?.icon} size={76} className="big" />}
+        <motion.span layoutId={`tx-icon-${type}:${row.id}`} className="tx-icon-wrap">
+          {income ? <IconTile Icon={TrendingUp} size={76} className="big" tone="pos" /> : loan ? <IconTile Icon={Landmark} size={76} className="big" /> : <IconTile icon={cat?.icon} size={76} className="big" />}
+        </motion.span>
         <h2>{row.title}</h2>
         <p className="muted">{row.note || label}</p>
         <Money value={row.amount} sign={income ? '+' : '-'} className={`money-xxl ${income ? 'pos' : ''}`} />

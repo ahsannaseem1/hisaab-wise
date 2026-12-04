@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion'
+import { AnimatePresence, motion, useDragControls } from 'framer-motion'
 import { X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -44,6 +44,7 @@ export default function Sheet({ open, onClose, title, children, wide = false }) 
   const mobile = useIsMobile()
   const vv = useVisibleViewport(open && mobile)
   const bodyRef = useRef(null)
+  const drag = useDragControls()
 
   useEffect(() => {
     if (!open) return
@@ -92,8 +93,15 @@ export default function Sheet({ open, onClose, title, children, wide = false }) 
             animate="show"
             exit="hidden"
             transition={{ type: 'spring', damping: 34, stiffness: 360 }}
+            drag="y"
+            dragControls={drag}
+            dragListener={false}
+            dragConstraints={{ top: 0, bottom: 0 }}
+            dragElastic={{ top: 0, bottom: 0.7 }}
+            onDragEnd={(_, info) => (info.offset.y > 110 || info.velocity.y > 650) && onClose()}
           >
-            <header className="sheet-head">
+            <span className="sheet-grabber" aria-hidden="true" onPointerDown={(e) => drag.start(e)} />
+            <header className="sheet-head" onPointerDown={(e) => !e.target.closest('button') && drag.start(e)} style={{ touchAction: 'none' }}>
               <h2>{title}</h2>
               <button className="icon-btn" onClick={onClose} aria-label="Close">
                 <X size={20} />

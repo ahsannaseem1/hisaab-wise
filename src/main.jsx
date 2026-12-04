@@ -7,11 +7,14 @@ import './styles/base.css'
 import './styles/components.css'
 import './styles/screens.css'
 import './styles/pages.css'
+import './styles/glass.css'
 import { installHaptics } from './lib/haptics'
 import { installSounds } from './lib/sound'
+import { installPressLight } from './lib/press'
 
 installHaptics()
 installSounds()
+installPressLight()
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

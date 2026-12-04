@@ -3,7 +3,7 @@ import { ArrowDownLeft, ArrowUpRight, CreditCard, Inbox, Search, TrendingUp, X }
 import { useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import Tick from '../components/Tick'
-import TxRow from '../components/TxRow'
+import TxRow, { SwipeGroup } from '../components/TxRow'
 import useSwipe from '../components/useSwipe'
 import { useData } from '../context/DataContext'
 import { monthLabel, money } from '../lib/format'
@@ -137,17 +137,19 @@ export default function Transactions() {
             ))}
           </div>
         ) : groups.length ? (
-          <>
-            {groups.map(([day, list]) => (
+          <SwipeGroup>
+            {groups.map(([day, list], gi) => (
               <div key={day} className="day-group">
                 <div className="day-head">
                   <span>{dayHeading(day)}</span>
                   <span className="tabular">{money(sumAmt(list.filter((r) => r._type === 'incomes')) - sumAmt(list.filter((r) => r._type === 'expenses')))}</span>
                 </div>
                 <ul className="tx-list">
-                  {list.map((r) => (
-                    <TxRow key={`${r._type}-${r.id}`} row={r} cat={catById[r.category_id]} />
-                  ))}
+                  <AnimatePresence initial={false}>
+                    {list.map((r, i) => (
+                      <TxRow key={`${r._type}-${r.id}`} index={gi < 3 ? gi * 3 + i : 12} row={r} cat={catById[r.category_id]} />
+                    ))}
+                  </AnimatePresence>
                 </ul>
               </div>
             ))}
@@ -157,7 +159,7 @@ export default function Transactions() {
                 <Tick />
               </button>
             )}
-          </>
+          </SwipeGroup>
         ) : (
           <Empty icon={Inbox} title={query ? 'No matches' : 'No transactions'} text={query ? 'Try another word or amount.' : `Nothing here for ${monthLabel(month)}.`} />
         )}

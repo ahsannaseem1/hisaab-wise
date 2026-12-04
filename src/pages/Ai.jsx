@@ -334,8 +334,8 @@ export default function Ai() {
       <main className="ai-body">
         {empty ? (
           <div className="ai-welcome">
-            <motion.div initial={{ scale: 0.7, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 140, damping: 16 }}>
-              <Orb size={150} />
+            <motion.div layoutId="ai-orb" transition={{ type: 'spring', stiffness: 220, damping: 26 }}>
+              <Orb size={150} state={thinking ? 'thinking' : 'idle'} />
             </motion.div>
             <Welcome name={first} animate={typingOn} />
           </div>
@@ -374,7 +374,7 @@ export default function Ai() {
               {thinking && (
                 <motion.div className="msg ai" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
                   <div className="msg-who">
-                    <Orb size={26} thinking /> Hisaab AI
+                    <Orb size={26} state="thinking" /> Hisaab AI
                   </div>
                   <div className="thinking">Thinking…</div>
                 </motion.div>

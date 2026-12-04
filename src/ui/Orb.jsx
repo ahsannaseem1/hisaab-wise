@@ -1,80 +1,184 @@
 import { useEffect, useRef } from 'react'
 
 /**
- * Hisaab AI's avatar: a dark liquid-glass sphere with coloured light flowing inside it.
+ * Hisaab AI orb – a sphere of smoky black glass with a thin, bright light streak inside that sloshes
+ * like the surface of a liquid (smile ↔ flat ↔ frown), with a prism fringe (warm above, cool below)
+ * and a bright chromatic rim. The page shows through the lower half, darkened, like a lens.
  *
- * The light is drawn on a <canvas> by ONE shared animation loop for every orb on screen. Blob
- * positions follow sums of sine waves with unrelated speeds (time-based noise), so the motion never
- * visibly repeats or jumps. The glass rim and highlight are separate, still layers on top, so it reads
- * as light moving inside glass – not a spinning picture. Each orb pauses only while off screen or
- * while the app is hidden, and resumes instantly. With Reduce Motion it keeps a very slow drift.
+ * Rendering: ONE shared WebGL context draws every orb (browsers limit WebGL contexts, and the chat
+ * can show many orbs), each frame copied into that orb's own 2D canvas. One requestAnimationFrame
+ * loop drives all orbs; each pauses only while off screen / the app is hidden. Without WebGL a 2D
+ * canvas draws a simpler version of the same orb. Reduced Motion: a very slow drift, never frozen.
+ *
+ * state: 'idle' | 'listening' | 'thinking' | 'responding'   (press is automatic on pointer down)
  */
 
-const orbs = new Set()
-let raf = 0
-const reduced = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+const VERT = `attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}`
+const FRAG = `precision mediump float;
+uniform vec2 u_res;uniform float u_t,u_bend,u_drift,u_thick,u_bright,u_think,u_spot,u_flash,u_tilt;
+float g(float x,float w){return exp(-(x*x)/(w*w));}
+void main(){
+  vec2 p=(gl_FragCoord.xy/u_res)*2.0-1.0;
+  float r=length(p);
+  float aa=3.0/u_res.x;
+  float inside=1.0-smoothstep(1.0-aa,1.0,r);
+  if(inside<=0.0){gl_FragColor=vec4(0.0);return;}
+  float up=smoothstep(-0.2,0.3,p.y);
+  float bodyA=mix(0.55,0.9,up)-smoothstep(0.6,1.0,p.y)*0.1;
+  vec3 bodyC=vec3(0.06,0.06,0.065)+vec3(smoothstep(0.4,1.0,p.y)*0.12);
+  float ring=smoothstep(0.8,0.97,r)*(1.0-smoothstep(0.975,1.0,r));
+  bodyA=clamp(bodyA+ring*0.2,0.0,0.95);
+  float x=p.x;
+  float ys=0.06+u_bend*(x*x-0.2)+u_tilt*x*x*x;
+  float d=p.y-ys;
+  float th=u_thick;
+  float ends=1.0-smoothstep(0.28,0.74,abs(x-u_drift*0.25));
+  float along=0.45+0.75*g(x-u_drift,0.5);
+  if(u_think>0.5) along=0.3+1.2*g(x-u_spot,0.13);
+  float core=g(d,th)*ends*along;
+  float warm=g(d-th*1.45,th*0.75)*ends*along;
+  float cool=g(d+th*1.45,th*0.75)*ends*along;
+  float halo=g(d,th*6.0)*ends*along;
+  vec3 light=vec3(1.0)*core*1.35
+    +vec3(1.0,0.58,0.32)*warm*0.42+vec3(1.0,0.42,0.66)*g(d-th*2.2,th*0.6)*ends*along*0.16
+    +vec3(0.32,0.7,1.0)*cool*0.42+vec3(0.4,1.0,0.95)*g(d+th*2.2,th*0.6)*ends*along*0.12
+    +vec3(0.9,0.93,1.0)*halo*0.16
+    +vec3(1.0,0.55,0.35)*g(d+0.2,0.17)*ends*0.16;
+  light*=u_bright*(1.0+u_flash);
+  float rim=smoothstep(0.95,0.988,r)*(1.0-smoothstep(0.99,1.0,r));
+  float ang=atan(p.y,p.x);
+  float sides=0.35+0.65*pow(abs(cos(ang)),2.5);
+  vec3 rimC=(1.0+0.5*smoothstep(0.2,-0.8,p.x-p.y))*mix(vec3(0.92),mix(vec3(1.0,0.78,0.6),vec3(0.6,0.8,1.0),smoothstep(-0.7,0.7,(p.x-p.y)*0.7)),0.45);
+  light+=rimC*rim*sides*(0.85+0.15*sin(u_t*1.7+p.x*3.0+ys*4.0));
+  light+=vec3(smoothstep(0.5,0.95,p.y)*smoothstep(1.0,0.86,r)*0.07);
+  light+=vec3(0.75,0.78,0.82)*g(length(p-vec2(-0.38,0.52)),0.5)*0.1;
+  float l=max(max(light.r,light.g),light.b);
+  float a=clamp(bodyA+l,0.0,1.0)*inside;
+  vec3 col=min(bodyC*bodyA+light,vec3(a));
+  gl_FragColor=vec4(col*inside,a);
+}`
 
-// light sources: colour (r,g,b), size, and per-axis wave speeds/phases (incommensurate → never loops)
-const BLOBS = [
-  { c: [70, 255, 205], r: 0.5, fx: [0.31, 0.83], fy: [0.27, 0.61], px: 0.3, py: 1.9, a: 1 },
-  { c: [40, 130, 255], r: 0.58, fx: [0.23, 0.57], fy: [0.37, 0.71], px: 2.4, py: 0.7, a: 0.9 },
-  { c: [235, 246, 255], r: 0.4, fx: [0.41, 0.97], fy: [0.33, 0.89], px: 4.1, py: 3.3, a: 0.75 },
-  { c: [165, 120, 255], r: 0.4, fx: [0.29, 0.67], fy: [0.47, 1.07], px: 5.6, py: 2.2, a: 0.8 },
-]
+let R = null
+let noGL = false
+function renderer() {
+  if (R || noGL) return R
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = 64
+    const gl = canvas.getContext('webgl', { premultipliedAlpha: true, alpha: true, antialias: false, preserveDrawingBuffer: false })
+    if (!gl) throw new Error('no webgl')
+    const sh = (type, src) => {
+      const s = gl.createShader(type)
+      gl.shaderSource(s, src)
+      gl.compileShader(s)
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s))
+      return s
+    }
+    const prog = gl.createProgram()
+    gl.attachShader(prog, sh(gl.VERTEX_SHADER, VERT))
+    gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FRAG))
+    gl.linkProgram(prog)
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error('link')
+    gl.useProgram(prog)
+    const buf = gl.createBuffer()
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf)
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW)
+    const loc = gl.getAttribLocation(prog, 'a')
+    gl.enableVertexAttribArray(loc)
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0)
+    const u = {}
+    for (const n of ['u_res', 'u_t', 'u_bend', 'u_drift', 'u_thick', 'u_bright', 'u_think', 'u_spot', 'u_flash', 'u_tilt']) u[n] = gl.getUniformLocation(prog, n)
+    canvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault()
+      R = null
+    })
+    R = { gl, canvas, u }
+  } catch {
+    noGL = true
+  }
+  return R
+}
 
-function draw(o, now) {
-  const { ctx, px } = o
-  if (!ctx) return
-  const speed = (reduced() ? 0.2 : 1) * (o.thinking ? 2.6 : 1)
-  // integrate time with the current speed so changing speed never makes the light jump
+// layered sines at unrelated speeds = smooth, never visibly repeating
+function params(o, now) {
+  const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
+  const st = o.state
+  const speed = (reduce ? 0.22 : 1) * (st === 'listening' ? 1.7 + o.level : st === 'thinking' ? 1.2 : 1)
   const dt = Math.min(0.1, (now - (o.last || now)) / 1000)
   o.last = now
   o.time = (o.time ?? o.seed) + dt * speed
   const t = o.time
-  const w = px
-  const c = w / 2
-  ctx.clearRect(0, 0, w, w)
+  const amp = st === 'listening' ? 1.5 + o.level * 0.6 : 1
+  let bend = 0.24 * amp * (Math.sin(t * 4.3) * 0.62 + Math.sin(t * 2.7 + 1.3) * 0.28 + Math.sin(t * 6.4 + 0.7) * 0.1)
+  if (st === 'thinking') bend *= 0.12
+  const drift = 0.32 * Math.sin(t * 1.9 + o.seed) + 0.14 * Math.sin(t * 3.3 + 2.1)
+  const thick = 0.026 * (1 + 0.22 * Math.sin(t * 5.2 + 2) + (st === 'listening' ? 0.25 : 0))
+  const bright = (1 + 0.12 * Math.sin(t * 3.1 + 0.4)) * (st === 'listening' ? 1.2 : 1)
+  const since = (now - (o.flashAt || -1e9)) / 1000
+  const flash = since < 0.7 ? (1 - since / 0.7) * 0.9 : 0
+  const tilt = (st === 'thinking' ? 0.03 : 0.18 * amp) * (Math.sin(t * 3.7 + 0.9) * 0.7 + Math.sin(t * 5.9 + 2.3) * 0.3)
+  return { t, bend, tilt, drift, thick, bright, think: st === 'thinking' ? 1 : 0, spot: 0.62 * Math.sin(t * 3.4), flash }
+}
+
+function draw2d(o, P) {
+  const { ctx, px } = o
+  const c = px / 2
+  ctx.clearRect(0, 0, px, px)
   ctx.save()
   ctx.beginPath()
   ctx.arc(c, c, c, 0, Math.PI * 2)
   ctx.clip()
-  // deep base
-  const base = ctx.createRadialGradient(c * 1.35, c * 0.55, 0, c, c, c * 1.05)
-  base.addColorStop(0, '#01050b')
-  base.addColorStop(0.45, '#031a2f')
-  base.addColorStop(0.8, '#0a3a68')
-  base.addColorStop(1, '#2b7cc0')
-  ctx.fillStyle = base
-  ctx.fillRect(0, 0, w, w)
-  // flowing light
-  ctx.globalCompositeOperation = 'screen'
-  for (const b of BLOBS) {
-    const x = c + c * 0.42 * (Math.sin(t * b.fx[0] + b.px) * 0.7 + Math.sin(t * b.fx[1] + b.px * 1.7) * 0.3)
-    const y = c + c * 0.42 * (Math.cos(t * b.fy[0] + b.py) * 0.7 + Math.sin(t * b.fy[1] + b.py * 1.3) * 0.3)
-    const r = c * b.r * (1 + 0.18 * Math.sin(t * 0.53 + b.px))
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    const [R, G, B] = b.c
-    g.addColorStop(0, `rgba(${R},${G},${B},${b.a})`)
-    g.addColorStop(0.55, `rgba(${R},${G},${B},${b.a * 0.35})`)
-    g.addColorStop(1, `rgba(${R},${G},${B},0)`)
-    ctx.fillStyle = g
-    ctx.fillRect(0, 0, w, w)
+  const body = ctx.createLinearGradient(0, 0, 0, px)
+  body.addColorStop(0, 'rgba(30,30,34,0.82)')
+  body.addColorStop(0.45, 'rgba(10,10,12,0.9)')
+  body.addColorStop(1, 'rgba(10,10,12,0.45)')
+  ctx.fillStyle = body
+  ctx.fillRect(0, 0, px, px)
+  ctx.lineCap = 'round'
+  ctx.globalCompositeOperation = 'lighter'
+  for (const [col, off, w] of [['rgba(255,150,80,0.5)', 1.8, 0.9], ['rgba(90,170,255,0.5)', -1.8, 0.9], ['rgba(255,255,255,0.95)', 0, 1]]) {
+    ctx.strokeStyle = col
+    ctx.lineWidth = Math.max(1, P.thick * c * w * 1.6)
+    ctx.beginPath()
+    for (let i = 0; i <= 40; i++) {
+      const x = -0.85 + (1.7 * i) / 40
+      const y = 0.03 + P.bend * (x * x - 0.22) + off * P.thick
+      ctx[i ? 'lineTo' : 'moveTo'](c + x * c, c - y * c)
+    }
+    ctx.stroke()
   }
-  // keep a dark core so it stays a deep glass sphere, not a flat glow
-  ctx.globalCompositeOperation = 'source-over'
-  const shade = ctx.createRadialGradient(c * 1.15, c * 0.85, 0, c, c, c)
-  shade.addColorStop(0, `rgba(1,6,14,${0.3 + 0.12 * Math.sin(t * 0.37)})`)
-  shade.addColorStop(0.6, 'rgba(2,10,20,0.05)')
-  shade.addColorStop(1, 'rgba(2,10,20,0)')
-  ctx.fillStyle = shade
-  ctx.fillRect(0, 0, w, w)
   ctx.restore()
-  // gentle breathing: scale + glow (on the wrapper, not the glass highlight's position)
-  const breath = Math.sin(t * 1.15)
-  o.el.style.setProperty('--breath', (1 + 0.022 * breath).toFixed(4))
-  o.el.style.setProperty('--glow', (0.55 + 0.25 * (breath + 1) * 0.5).toFixed(3))
+  ctx.globalCompositeOperation = 'source-over'
 }
 
+function draw(o, now) {
+  if (!o.ctx) return
+  const P = params(o, now)
+  const r = renderer()
+  if (!r) return draw2d(o, P)
+  const { gl, canvas, u } = r
+  if (canvas.width < o.px) canvas.width = canvas.height = o.px
+  gl.viewport(0, 0, o.px, o.px)
+  gl.clearColor(0, 0, 0, 0)
+  gl.clear(gl.COLOR_BUFFER_BIT)
+  gl.uniform2f(u.u_res, o.px, o.px)
+  gl.uniform1f(u.u_t, P.t)
+  gl.uniform1f(u.u_bend, P.bend)
+  gl.uniform1f(u.u_drift, P.drift)
+  gl.uniform1f(u.u_thick, P.thick)
+  gl.uniform1f(u.u_bright, P.bright)
+  gl.uniform1f(u.u_think, P.think)
+  gl.uniform1f(u.u_spot, P.spot)
+  gl.uniform1f(u.u_flash, P.flash)
+  gl.uniform1f(u.u_tilt, P.tilt)
+  gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
+  o.ctx.clearRect(0, 0, o.px, o.px)
+  // WebGL's origin is bottom-left: the orb is in the bottom-left px×px of the shared canvas
+  o.ctx.drawImage(canvas, 0, canvas.height - o.px, o.px, o.px, 0, 0, o.px, o.px)
+}
+
+const orbs = new Set()
+let raf = 0
 function frame(now) {
   raf = 0
   if (document.hidden) return
@@ -98,22 +202,58 @@ if (typeof document !== 'undefined') {
   window.addEventListener('focus', wake)
 }
 
-export default function Orb({ size = 44, ring = false, className = '', thinking = false }) {
+// Chromium: lens displacement (the page behind looks magnified and bent). Safari: darkened blur only.
+let lensReady = false
+function ensureLens() {
+  if (lensReady || typeof document === 'undefined') return
+  lensReady = true
+  const ua = navigator.userAgent
+  const isChromium = /Chrome\/|Chromium\/|Edg\//.test(ua) && !/CriOS|FxiOS/.test(ua)
+  if (!isChromium) return
+  const n = 64
+  const cv = document.createElement('canvas')
+  cv.width = cv.height = n
+  const x = cv.getContext('2d')
+  const img = x.createImageData(n, n)
+  for (let j = 0; j < n; j++)
+    for (let i = 0; i < n; i++) {
+      const px = (i / (n - 1)) * 2 - 1
+      const py = (j / (n - 1)) * 2 - 1
+      const k = Math.pow(Math.min(1, Math.hypot(px, py)), 2.2)
+      const k4 = (i + j * n) * 4
+      img.data[k4] = 128 - px * k * 127
+      img.data[k4 + 1] = 128 - py * k * 127
+      img.data[k4 + 2] = 128
+      img.data[k4 + 3] = 255
+    }
+  x.putImageData(img, 0, 0)
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+  svg.setAttribute('width', '0')
+  svg.setAttribute('height', '0')
+  svg.setAttribute('aria-hidden', 'true')
+  svg.style.position = 'absolute'
+  svg.innerHTML = `<filter id="hw-orb-lens" x="0" y="0" width="1" height="1" primitiveUnits="objectBoundingBox" color-interpolation-filters="sRGB"><feImage href="${cv.toDataURL()}" x="0" y="0" width="1" height="1" preserveAspectRatio="none" result="map"/><feDisplacementMap in="SourceGraphic" in2="map" scale="0.2" xChannelSelector="R" yChannelSelector="G"/></filter>`
+  document.body.appendChild(svg)
+  document.documentElement.classList.add('orb-lens-svg')
+}
+
+export default function Orb({ size = 44, ring = false, className = '', thinking = false, state, level = 0 }) {
   const wrap = useRef(null)
   const canvas = useRef(null)
-  const state = useRef(null)
+  const ref = useRef(null)
+  const st = state || (thinking ? 'thinking' : 'idle')
 
   useEffect(() => {
+    ensureLens()
     const el = wrap.current
     const cv = canvas.current
     const dpr = Math.min(window.devicePixelRatio || 1, 2)
     const px = Math.max(16, Math.round(size * dpr))
-    cv.width = px
-    cv.height = px
-    const o = { el, ctx: cv.getContext('2d'), px, seed: Math.random() * 1000, visible: true, thinking }
-    state.current = o
+    cv.width = cv.height = px
+    const o = { el, ctx: cv.getContext('2d'), px, seed: Math.random() * 100, visible: true, state: st === 'responding' ? 'idle' : st, level }
+    ref.current = o
     orbs.add(o)
-    draw(o, performance.now()) // first frame immediately – never a blank or frozen orb
+    draw(o, performance.now()) // first frame at once – never blank or frozen
     let io
     if ('IntersectionObserver' in window) {
       io = new IntersectionObserver(([e]) => {
@@ -122,28 +262,40 @@ export default function Orb({ size = 44, ring = false, className = '', thinking 
       })
       io.observe(el)
     }
+    const press = () => (o.flashAt = performance.now())
+    const host = el.closest('button') || el
+    host.addEventListener('pointerdown', press)
     wake()
     return () => {
       orbs.delete(o)
       io?.disconnect()
+      host.removeEventListener('pointerdown', press)
     }
-  }, [size, thinking])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [size])
+
+  // state changes without re-creating the canvas; "responding" = one bright flash, then idle
+  useEffect(() => {
+    const o = ref.current
+    if (!o) return
+    o.state = st === 'responding' ? 'idle' : st
+    o.level = level
+    if (st === 'responding') o.flashAt = performance.now()
+  }, [st, level])
 
   return (
-    <span ref={wrap} className={`orb ${thinking ? 'is-thinking' : ''} ${className}`} style={{ '--orb': `${size}px` }} aria-hidden="true">
+    <span ref={wrap} className={`orb orb-${st} ${className}`} style={{ '--orb': `${size}px` }} aria-hidden="true">
       {ring && (
         <>
           <span className="orb-ring r1" />
           <span className="orb-ring r2" />
         </>
       )}
-      <span className="orb-glow" />
+      <span className="orb-shadow" />
       <span className="orb-ball">
+        <span className="orb-lens" />
         <canvas ref={canvas} className="orb-canvas" />
-        <span className="orb-rim" />
-        <span className="orb-glint" />
       </span>
     </span>
   )
 }
-

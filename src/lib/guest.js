@@ -103,7 +103,11 @@ function sampleData() {
     const month = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`
     const lastDay = back === 0 ? today : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()
     const day = (n) => `${month}-${pad(Math.min(lastDay, Math.max(1, n)))}`
-    const created = (n, h = 12) => new Date(d.getFullYear(), d.getMonth(), Math.min(lastDay, n), h, Math.floor(rnd() * 60)).toISOString()
+    const created = (n, h = 12) => {
+      const dt = new Date(d.getFullYear(), d.getMonth(), Math.min(lastDay, n), h, Math.floor(rnd() * 60))
+      // never later than now (today's entries would otherwise sort above what you just added)
+      return (dt > now ? new Date(now.getTime() - (5 + Math.floor(rnd() * 90)) * 60000) : dt).toISOString()
+    }
     incomes.push({ id: uid(), month, title: 'Salary', amount: 185000, received_on: day(1), payment_method: 'Bank transfer', note: 'Acme Pvt Ltd', created_at: created(1, 9) })
     if (back % 2 === 0) incomes.push({ id: uid(), month, title: 'Freelance project', amount: 25000 + Math.round(rnd() * 20) * 1000, received_on: day(15), payment_method: pick(['JazzCash', 'Bank transfer']), note: 'Upwork client', created_at: created(15, 18) })
     for (const [cat, title, min, max, chance, methods, merchants] of ITEMS) {

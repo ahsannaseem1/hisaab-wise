@@ -4,7 +4,7 @@ import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Logo from '../components/Logo'
 import Tick from '../components/Tick'
-import TxRow from '../components/TxRow'
+import TxRow, { SwipeGroup } from '../components/TxRow'
 import useSwipe from '../components/useSwipe'
 import { useData } from '../context/DataContext'
 import { monthLabel, money, monthKey } from '../lib/format'
@@ -176,14 +176,18 @@ export default function Home() {
             ))}
           </div>
         ) : recent.length || bills.length ? (
-          <ul className="tx-list">
-            {bills.map((l) => (
-              <TxRow key={l.id} row={l} sub={`${l.payment_method || 'Loan'} · ${l.due_on < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Due now'}`} />
-            ))}
-            {recent.map((r) => (
-              <TxRow key={`${r._type}-${r.id}`} row={r} cat={catById[r.category_id]} />
-            ))}
-          </ul>
+          <SwipeGroup>
+            <ul className="tx-list">
+              <AnimatePresence initial={false}>
+                {bills.map((l, i) => (
+                  <TxRow key={`loans-${l.id}`} index={i} row={l} sub={`${l.payment_method || 'Loan'} · ${l.due_on < new Date().toISOString().slice(0, 10) ? 'Overdue' : 'Due now'}`} />
+                ))}
+                {recent.map((r, i) => (
+                  <TxRow key={`${r._type}-${r.id}`} index={i + bills.length} row={r} cat={catById[r.category_id]} />
+                ))}
+              </AnimatePresence>
+            </ul>
+          </SwipeGroup>
         ) : (
           <Empty icon={Inbox} title={`Nothing in ${monthLabel(month)} yet`} text="Tap + to add your first income or expense." />
         )}

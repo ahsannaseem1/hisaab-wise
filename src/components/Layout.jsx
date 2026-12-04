@@ -1,13 +1,13 @@
 import { AnimatePresence, motion } from 'framer-motion'
 import { BarChart3, Home, Plus, UserRound } from 'lucide-react'
-import { useEffect } from 'react'
-import { useLocation, useNavigate, useOutlet } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { useLocation, useNavigate, useNavigationType, useOutlet } from 'react-router-dom'
 import { useData } from '../context/DataContext'
 import Orb from '../ui/Orb'
 import { RefreshPill } from './BrandLoader'
-import { LogoMark } from './Logo'
 import PasskeyOffer from './PasskeyOffer'
 import Tick from './Tick'
+import UndoToast from './UndoToast'
 import usePullToRefresh from './usePullToRefresh'
 
 // Screens that show the floating tab bar (the rest are full-screen flows with a back button).
@@ -38,7 +38,10 @@ function Dock({ path }) {
               className={`dock-btn ${active ? 'on' : ''}`}
               onClick={() => (t.to === path ? window.scrollTo({ top: 0, behavior: 'smooth' }) : navigate(t.to))}
             >
-              {active && <motion.span layoutId="dock-active" className="dock-active" transition={{ type: 'spring', stiffness: 520, damping: 40 }} />}
+              {active && (
+                // a glass lens that slides between tabs with a liquid stretch
+                <motion.span layoutId="dock-active" className="dock-active" initial={{ scaleX: 1.35, scaleY: 0.85 }} animate={{ scaleX: 1, scaleY: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 22 }} />
+              )}
               <t.Icon size={22} strokeWidth={1.9} />
               <Tick />
             </button>
@@ -46,7 +49,9 @@ function Dock({ path }) {
         })}
       </nav>
       <motion.button type="button" whileTap={{ scale: 0.9 }} className="dock-ai" aria-label="Ask Hisaab AI" onClick={() => navigate('/ai')}>
-        <Orb size={60} />
+        <motion.span layoutId="ai-orb" style={{ display: 'grid' }}>
+          <Orb size={58} />
+        </motion.span>
         <Tick />
       </motion.button>
     </div>
@@ -59,7 +64,10 @@ export default function Layout() {
   const { refresh, refreshing } = useData()
   const path = location.pathname
   const dock = DOCK_ROUTES.includes(path)
-  const pull = usePullToRefresh(refresh)
+  const navType = useNavigationType()
+  const prev = useRef(path)
+  const canPull = path === '/' || path === '/transactions'
+  const pull = usePullToRefresh(canPull ? refresh : () => {})
 
   useEffect(() => {
     if (!DARK_TOP.includes(path)) return
@@ -73,20 +81,28 @@ export default function Layout() {
     window.scrollTo(0, 0)
   }, [path])
 
+  // iOS-style: going deeper slides in from the right, going back from the left, tab switches fade
+  const tabSwitch = DOCK_ROUTES.includes(path) && DOCK_ROUTES.includes(prev.current)
+  const enter = tabSwitch ? { opacity: 0, y: 8 } : navType === 'POP' ? { opacity: 0.4, x: -60 } : { opacity: 0.4, x: 80 }
+  useEffect(() => {
+    prev.current = path
+  }, [path])
+
   return (
     <div className={`app ${dock ? 'with-dock' : ''}`}>
       {/* Pull-to-refresh indicator: follows the finger, spins once released */}
-      <div className="ptr" style={{ transform: `translate(-50%, ${pull.offset - 56}px)`, opacity: Math.min(1, pull.offset / 60) }} aria-hidden="true">
-        <span style={{ transform: `rotate(${pull.offset * 4}deg)`, display: 'grid' }}>
-          <LogoMark size={30} />
-        </span>
-      </div>
+      {canPull && (
+        <div className="ptr" style={{ transform: `translate(-50%, ${pull.offset - 56}px) scale(${0.6 + Math.min(1, pull.offset / 70) * 0.4})`, opacity: Math.min(1, pull.offset / 60) }} aria-hidden="true">
+          <Orb size={34} state={pull.offset > 60 ? 'listening' : 'idle'} />
+        </div>
+      )}
       <AnimatePresence>{refreshing && <RefreshPill />}</AnimatePresence>
       <PasskeyOffer />
       {/* New screen fades/slides in at once; no exit animation to wait on. */}
-      <motion.div key={path} className="route" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}>
+      <motion.div key={path} className="route" initial={enter} animate={{ opacity: 1, x: 0, y: 0 }} transition={{ type: 'spring', stiffness: 380, damping: 36, mass: 0.8 }}>
         {outlet}
       </motion.div>
+      <UndoToast />
       {dock && <Dock path={path} />}
     </div>
   )

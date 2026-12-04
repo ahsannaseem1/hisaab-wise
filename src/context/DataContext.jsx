@@ -141,12 +141,22 @@ export function DataProvider({ children }) {
     return flushing.current
   }, [])
 
+  // Deletes waiting for their Undo window (see softRemove) – hidden from every fresh load too.
+  const pendingDel = useRef(new Map())
+  const hidePending = (d) => {
+    if (!pendingDel.current.size) return d
+    const out = { ...d }
+    for (const { table, row } of pendingDel.current.values()) out[STATE_KEY[table]] = (out[STATE_KEY[table]] || []).filter((r) => r.id !== row.id)
+    return out
+  }
+
   // Sync queued changes, then fetch the latest from the server (with queued changes shown on top).
   const pull = useCallback(async () => {
     await flush()
     const next = await load()
     const uid = uidRef.current
-    return uid ? applyOutbox(next, readOutbox(uid)) : next
+    return hidePending(uid ? applyOutbox(next, readOutbox(uid)) : next)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [flush, load])
 
   const reload = useCallback(async () => {
@@ -353,6 +363,50 @@ export function DataProvider({ children }) {
     [queue, reload],
   )
 
+  // Swipe-to-delete with Undo: the row disappears (and totals update) at once; the real delete runs
+  // only when the 5-second Undo window ends – or straight away if the app is being closed.
+  const [undo, setUndo] = useState(null) // { id, title }
+  const commitDelete = useCallback(
+    (id) => {
+      const p = pendingDel.current.get(id)
+      if (!p) return
+      clearTimeout(p.timer)
+      pendingDel.current.delete(id)
+      setUndo((u) => (u?.id === id ? null : u))
+      remove(p.table, p.row.id).catch((e) => {
+        toast.error(`Couldn't delete ${p.row.title}`, { description: e.message })
+        setData((d) => ({ ...d, [STATE_KEY[p.table]]: sortRows(p.table, [p.row, ...d[STATE_KEY[p.table]]]) }))
+      })
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [remove],
+  )
+  const softRemove = useCallback(
+    (table, row) => {
+      const id = `${table}:${row.id}`
+      const key = STATE_KEY[table]
+      setData((d) => ({ ...d, [key]: d[key].filter((r) => r.id !== row.id) }))
+      const timer = setTimeout(() => commitDelete(id), 5000)
+      pendingDel.current.set(id, { table, row, timer })
+      setUndo({ id, title: row.title })
+    },
+    [commitDelete],
+  )
+  const undoDelete = useCallback((id) => {
+    const p = pendingDel.current.get(id)
+    if (!p) return
+    clearTimeout(p.timer)
+    pendingDel.current.delete(id)
+    setData((d) => ({ ...d, [STATE_KEY[p.table]]: sortRows(p.table, [p.row, ...d[STATE_KEY[p.table]].filter((r) => r.id !== p.row.id)]) }))
+    setUndo(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  useEffect(() => {
+    const flushAll = () => [...pendingDel.current.keys()].forEach(commitDelete)
+    window.addEventListener('pagehide', flushAll)
+    return () => window.removeEventListener('pagehide', flushAll)
+  }, [commitDelete])
+
   const summary = useMemo(() => summarize({ month, ...data, deductLoans }), [month, data, deductLoans])
 
   const value = {
@@ -374,6 +428,9 @@ export function DataProvider({ children }) {
     save,
     remove,
     reload,
+    softRemove,
+    undoDelete,
+    undo,
     online,
     pending,
     syncing,
